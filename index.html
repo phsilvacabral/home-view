@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Home View</title>
+<meta name="description" content="Uma casa em 3D para andar em primeira pessoa, no celular ou no computador.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#171d38">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/* cores da própria casa: lençol marinho, edredom azul, parede clara */
+:root{color-scheme:dark;--fundo:#171d38;--marinho:#2a3563;--azul:#9dc0ee;--claro:#f3f4f8;--vidro:rgba(23,29,56,.82);
+--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;touch-action:none;background:var(--fundo);color:var(--claro);font:500 16px/1.45 "Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+[hidden]{display:none!important}
+#cena{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.toque .so-mouse,html:not(.toque) .so-toque,.sem-trava .com-trava,html:not(.sem-trava) .de-arrastar{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+</head>
+<body>
+<canvas id="cena" tabindex="0" aria-label="Casa em 3D, em primeira pessoa"></canvas>
+
+<style>
+#entrada{position:fixed;inset:0;z-index:3;display:flex;align-items:flex-end;background:var(--fundo);transition:opacity .7s,visibility .7s}
+#entrada.sai{opacity:0;visibility:hidden;pointer-events:none}
+#entrada img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .8s}
+.pronto #entrada{background:none}.pronto #entrada img{opacity:0}
+#entrada::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,29,56,.12) 20%,rgba(23,29,56,.94) 88%)}
+.cartao{position:relative;z-index:1;width:100%;max-width:440px;padding:0 max(24px,var(--r)) calc(34px + var(--b)) max(24px,var(--l))}
+h1{margin:0;font-size:52px;line-height:1.02;font-weight:800;letter-spacing:-.025em}
+.cartao p{margin:8px 0 22px;font-size:18px}
+#entrar{position:relative;overflow:hidden;width:100%;min-height:56px;border-radius:16px;background:var(--marinho);font-weight:700;font-size:17px;isolation:isolate}
+#entrar i{position:absolute;inset:0;z-index:-1;background:var(--azul);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+#entrar:disabled{cursor:default}
+#entrar:disabled i{opacity:.38}
+#entrar:enabled{color:var(--fundo)}
+.falhou #entrar{display:none}
+#falha{display:none;margin:0;font-size:16px}.falhou #falha{display:block}
+@media (max-height:420px){h1{font-size:40px}.cartao p{margin:4px 0 14px}.cartao{padding-bottom:calc(20px + var(--b))}}
+@media (min-width:900px){.cartao{padding:0 0 56px 56px;max-width:460px}}
+</style>
+<main id="entrada">
+  <picture><source media="(orientation:portrait)" srcset="capa-em-pe.jpg"><img src="capa-deitada.jpg" alt=""></picture>
+  <div class="cartao">
+    <h1>Home View</h1>
+    <p id="onde">Quarto do Pedro</p>
+    <button id="entrar" disabled><i id="nivel"></i><span id="situacao">Carregando</span></button>
+    <p id="falha" role="alert"></p>
+  </div>
+</main>
+
+<style>
+#painel{position:fixed;inset:0;z-index:2;pointer-events:none}
+.pilula{background:var(--vidro);border-radius:999px;padding:9px 16px}
+#lugar{position:absolute;left:calc(16px + var(--l));top:calc(14px + var(--t));max-width:calc(100% - 100px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+#ajuda-abre{pointer-events:auto;position:absolute;right:calc(16px + var(--r));top:calc(13px + var(--t));width:44px;height:44px;border-radius:50%;background:var(--vidro);font-weight:700;font-size:19px}
+#chegou{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;font-size:clamp(34px,8vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 24px rgba(12,16,34,.85);opacity:0}
+#chegou.passa{animation:passa 3s ease both}
+@keyframes passa{0%{opacity:0;transform:translateY(10px)}18%,62%{opacity:1;transform:none}100%{opacity:0}}
+#anel{position:absolute;left:calc(30px + var(--l));bottom:calc(38px + var(--b));width:124px;height:124px;border-radius:50%;border:2px solid rgba(243,244,248,.62);background:rgba(23,29,56,.3);display:grid;place-content:center;opacity:.8;transition:opacity .25s}
+#anel.usando{opacity:1}
+#pino{width:56px;height:56px;border-radius:50%;background:rgba(243,244,248,.92);box-shadow:0 2px 12px rgba(12,16,34,.4)}
+.dica{position:absolute;font-size:14px;padding:7px 14px;transition:opacity .5s}
+.dica.sai{opacity:0}
+#dica-andar{left:calc(92px + var(--l));bottom:calc(176px + var(--b));transform:translateX(-50%);white-space:nowrap}
+#dica-olhar{right:calc(20px + var(--r));bottom:calc(82px + var(--b));white-space:nowrap}
+.recado{position:absolute;left:50%;top:calc(72px + var(--t));transform:translate(-50%,-6px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px;border-radius:18px;opacity:0;transition:opacity .25s,transform .25s}
+.recado.mostra{opacity:1;transform:translate(-50%,0)}
+#agir{pointer-events:auto;position:absolute;right:calc(20px + var(--r));bottom:calc(44px + var(--b));min-height:56px;padding:0 24px;border-radius:999px;background:var(--claro);color:var(--fundo);font-weight:700;font-size:17px;box-shadow:0 4px 20px rgba(12,16,34,.45)}
+#agir:active{transform:scale(.97)}
+html:not(.toque) #agir{right:auto;left:50%;bottom:calc(88px + var(--b));transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:46px;padding:0 20px 0 12px;font-size:16px}
+#agir kbd{background:var(--fundo);color:var(--claro)}
+#mira{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(243,244,248,.85);box-shadow:0 0 0 1px rgba(12,16,34,.35)}
+.baixo{position:absolute;inset:auto 16px calc(22px + var(--b));display:grid;justify-items:center;gap:10px}
+.baixo .dica{position:static}
+kbd{display:inline-grid;place-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:7px;background:rgba(243,244,248,.94);color:var(--fundo);font:700 13px/1 inherit;font-family:inherit}
+#dica-teclas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;border-radius:18px;padding:10px 18px}
+#dica-teclas span{display:flex;align-items:center;gap:5px}
+</style>
+<div id="painel" hidden>
+  <div id="lugar" class="pilula"></div>
+  <button id="ajuda-abre" aria-label="Como andar">?</button>
+  <div id="chegou" aria-live="polite"></div>
+  <div id="anel" class="so-toque" aria-hidden="true"><div id="pino"></div></div>
+  <div id="dica-andar" class="pilula dica so-toque">Ande por aqui</div>
+  <div id="dica-olhar" class="pilula dica so-toque">Arraste para olhar</div>
+  <div id="recado" class="pilula recado" role="status"></div>
+  <div id="mira" hidden></div>
+  <button id="agir" hidden><kbd class="so-mouse">E</kbd><span id="agir-texto"></span></button>
+  <div class="baixo so-mouse">
+    <div id="solto" class="pilula dica" hidden>Clique na cena para olhar com o mouse</div>
+    <div id="dica-teclas" class="pilula dica">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span><span><kbd>Mouse</kbd> olhar</span><span><kbd>E</kbd> abrir e fechar</span><span><kbd>Shift</kbd> mais rápido</span>
+    </div>
+  </div>
+</div>
+
+<style>
+dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:24px;background:var(--fundo);color:var(--claro);box-shadow:0 18px 60px rgba(8,11,26,.6)}
+dialog::backdrop{background:rgba(12,16,34,.55)}
+h2{margin:0 0 14px;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.015em}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center}
+dt{display:flex;gap:4px;font-weight:700}dd{margin:0}
+dialog p{margin:18px 0 20px;font-size:15px}
+.acoes{display:grid;gap:10px}
+.acoes button{min-height:50px;border-radius:14px;background:var(--marinho);font-weight:700}
+.acoes #ajuda-fecha{background:var(--azul);color:var(--fundo)}
+</style>
+<dialog id="ajuda" aria-labelledby="ajuda-titulo">
+  <h2 id="ajuda-titulo">Como andar</h2>
+  <dl class="so-toque">
+    <dt>Lado esquerdo</dt><dd>Arraste para andar. Quanto mais longe do centro, mais rápido.</dd>
+    <dt>Lado direito</dt><dd>Arraste para olhar em volta.</dd>
+    <dt>Portas e cortinas</dt><dd>Chegue perto e toque nelas, ou no botão que aparece.</dd>
+  </dl>
+  <dl class="so-mouse">
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Andar</dd>
+    <dt><kbd>Mouse</kbd></dt><dd>Olhar em volta. <span class="com-trava">Clique na cena para prender, Esc para soltar.</span><span class="de-arrastar">Arraste com o botão apertado.</span></dd>
+    <dt><kbd>E</kbd></dt><dd>Abrir e fechar a porta ou a cortina que está perto. Clicar nela também vale.</dd>
+    <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Virar sem o mouse</dd>
+    <dt><kbd>Shift</kbd></dt><dd>Andar mais rápido</dd>
+  </dl>
+  <p>Você tem 1,80 m de altura, com os olhos a 1,69 m do chão.</p>
+  <div class="acoes"><button id="ajuda-fecha">Continuar</button><button id="voltar">Voltar ao início</button></div>
+</dialog>
+
+<!-- three.js 0.187.0 (licença MIT, em lib/) -->
+<script type="importmap">
+{"imports":{
+  "three":"./lib/build/three.module.js",
+  "three/addons/":"./lib/jsm/"
+}}
+</script>
+<script type="module" src="js/jogo.js"></script>
+<noscript>Este jogo precisa de JavaScript.</noscript>
+</body>
+</html>

@@ -1,0 +1,462 @@
+{
+ "casa": "Home View",
+ "medidas": "metros, tudo na planta da casa; x para a direita, y para a cabeceira da cama do Quarto do Pedro, z para cima; giro em graus, 0 olha para +y e cresce para a direita",
+ "pessoa": {
+  "altura": 1.8,
+  "olhos": 1.69,
+  "raio": 0.176,
+  "degrau": 0.18,
+  "passo": 1.35,
+  "pressa": 2.2
+ },
+ "inicio": {
+  "comodo": "quarto-do-pedro",
+  "x": -0.45,
+  "y": -1.0,
+  "giro": 30,
+  "mira": -11
+ },
+ "corredor": "corredor",
+ "vizinhas": [
+  "pedro",
+  "ester"
+ ],
+ "sala": {
+  "y": 0.49,
+  "cor": [
+   1.17,
+   1.2415,
+   1.3
+  ]
+ },
+ "avisos": {
+  "sala": "A sala ainda não foi escaneada",
+  "visita": "O Quarto de Visita ainda não foi escaneado",
+  "banheiro": "O banheiro ainda não foi escaneado"
+ },
+ "comum": {
+  "cortina.jpg": 27055,
+  "cortina_n.jpg": 59573,
+  "granito.jpg": 35720,
+  "ladrilho.jpg": 72847,
+  "ladrilho_mr.jpg": 19347,
+  "ladrilho_n.jpg": 5656,
+  "parede_n.jpg": 73855
+ },
+ "pecas": {
+  "pasta": "casa/portas/atual/",
+  "arquivos": {
+   "modelo": {
+    "nome": "modelo.json",
+    "bytes": 2744193
+   },
+   "luz": {
+    "nome": "luz.jpg",
+    "bytes": 164804
+   }
+  }
+ },
+ "comodos": [
+  {
+   "id": "quarto-do-pedro",
+   "nome": "Quarto do Pedro",
+   "altura": 3.02,
+   "contorno": [
+    [
+     -1.2645,
+     2.015
+    ],
+    [
+     1.2742,
+     2.0235
+    ],
+    [
+     1.2371,
+     -2.078
+    ],
+    [
+     -1.2477,
+     -1.968
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/quarto-do-pedro/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 10993694
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 876877
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 590287
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 2966
+      }
+     },
+     "lampadas": [
+      {
+       "x": 0.118,
+       "y": -0.239,
+       "z": 2.995,
+       "forca": 26.1,
+       "cor": [
+        1,
+        0.985,
+        0.955
+       ],
+       "tamanho": 0.28
+      }
+     ],
+     "centroReflexo": [
+      0.1,
+      -0.25,
+      1.45
+     ]
+    }
+   }
+  },
+  {
+   "id": "corredor",
+   "nome": "Corredor",
+   "altura": 3.02,
+   "contorno": [
+    [
+     1.418,
+     2.008
+    ],
+    [
+     3.332,
+     2.008
+    ],
+    [
+     3.332,
+     0.49
+    ],
+    [
+     1.418,
+     0.49
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/corredor/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 182995
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 112582
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 837
+      }
+     },
+     "lampadas": [],
+     "centroReflexo": [
+      2.375,
+      1.25,
+      1.45
+     ]
+    }
+   }
+  },
+  {
+   "id": "quarto-da-ester",
+   "nome": "Quarto da Ester",
+   "altura": 3.02,
+   "contorno": [
+    [
+     -1.25,
+     6.32
+    ],
+    [
+     2.261,
+     6.32
+    ],
+    [
+     2.261,
+     2.155
+    ],
+    [
+     -1.25,
+     2.155
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/quarto-da-ester/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 9657510
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 753017
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 526544
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 1665
+      },
+      "clarao": {
+       "nome": "clarao.jpg",
+       "bytes": 45756
+      }
+     },
+     "lampadas": [
+      {
+       "x": 0.518,
+       "y": 4.104,
+       "z": 2.995,
+       "forca": 26.1,
+       "cor": [
+        1,
+        0.985,
+        0.955
+       ],
+       "tamanho": 0.28
+      }
+     ],
+     "centroReflexo": [
+      0.95,
+      3.55,
+      1.45
+     ],
+     "noReflexo": [
+      "Guarda_Roupa",
+      "Cama_Base",
+      "Cama_Colchao",
+      "Criado_Mudo"
+     ],
+     "clarao": {
+      "parede": [
+       [
+        -1.25,
+        6.32
+       ],
+       [
+        2.261,
+        6.32
+       ]
+      ],
+      "para": [
+       0,
+       -1
+      ],
+      "u0": 0.7,
+      "u1": 2.85,
+      "base": 0.7,
+      "topo": 2.3,
+      "perto": 0.03,
+      "longe": 0.14,
+      "forca": 0.9
+     }
+    }
+   }
+  }
+ ],
+ "portas": [
+  {
+   "id": "pedro",
+   "nome": "Quarto do Pedro",
+   "entre": [
+    "corredor",
+    "quarto-do-pedro"
+   ],
+   "dobradica": [
+    1.2719,
+    1.7638
+   ],
+   "fim": [
+    1.2647,
+    0.9778
+   ],
+   "largura": 0.786,
+   "altura": 2.086,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 68,
+   "vao": {
+    "largura": 0.775,
+    "altura": 2.08,
+    "de": 0.0365,
+    "ate": 0.1497
+   }
+  },
+  {
+   "id": "ester",
+   "nome": "Quarto da Ester",
+   "entre": [
+    "corredor",
+    "quarto-da-ester"
+   ],
+   "dobradica": [
+    2.247,
+    2.155
+   ],
+   "fim": [
+    1.453,
+    2.155
+   ],
+   "largura": 0.794,
+   "altura": 2.105,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 84,
+   "vao": {
+    "largura": 0.782,
+    "altura": 2.099,
+    "de": 0.0365,
+    "ate": 0.147
+   }
+  },
+  {
+   "id": "visita",
+   "nome": "Quarto de Visita",
+   "entre": [
+    "corredor"
+   ],
+   "dobradica": [
+    3.309,
+    2.008
+   ],
+   "fim": [
+    2.459,
+    2.008
+   ],
+   "largura": 0.85,
+   "altura": 2.178,
+   "espessura": 0.035,
+   "para": "corredor",
+   "graus": 88,
+   "vao": {
+    "largura": 0.832,
+    "altura": 2.166,
+    "de": -0.147,
+    "ate": 0.0
+   },
+   "aviso": "visita"
+  },
+  {
+   "id": "banheiro",
+   "nome": "Banheiro",
+   "entre": [
+    "corredor"
+   ],
+   "dobradica": [
+    3.482,
+    0.974
+   ],
+   "fim": [
+    3.482,
+    1.592
+   ],
+   "largura": 0.618,
+   "altura": 2.105,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 82,
+   "vao": {
+    "largura": 0.606,
+    "altura": 2.099,
+    "de": 0.0365,
+    "ate": 0.15
+   },
+   "aviso": "banheiro"
+  }
+ ],
+ "cortinas": [
+  {
+   "id": "cortina-quarto-do-pedro",
+   "comodo": "quarto-do-pedro",
+   "de": [
+    -1.121,
+    -1.1745
+   ],
+   "ate": [
+    -1.1297,
+    0.8785
+   ],
+   "para": [
+    0.99999,
+    0.00422
+   ],
+   "z": 2.4255,
+   "afasta": 0.13,
+   "meio": 0.952,
+   "fechada": [
+    0.067,
+    1.847
+   ],
+   "aberta": [
+    [
+     0.032,
+     0.312
+    ],
+    [
+     1.602,
+     1.882
+    ]
+   ],
+   "base": 0.8
+  },
+  {
+   "id": "cortina-quarto-da-ester",
+   "comodo": "quarto-da-ester",
+   "de": [
+    -0.502,
+    6.233
+   ],
+   "ate": [
+    1.493,
+    6.233
+   ],
+   "para": [
+    0.0,
+    -1.0
+   ],
+   "z": 2.395,
+   "afasta": 0.087,
+   "meio": 1.077,
+   "fechada": [
+    0.097,
+    1.892
+   ],
+   "aberta": [
+    [
+     0.057,
+     0.267
+    ],
+    [
+     1.772,
+     1.952
+    ]
+   ],
+   "base": 0.775,
+   "barra": [
+    [
+     -0.033,
+     0.291
+    ],
+    [
+     1.732,
+     2.016
+    ]
+   ]
+  }
+ ]
+}
