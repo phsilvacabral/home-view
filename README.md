@@ -6,10 +6,10 @@ Uma casa em 3D para andar em primeira pessoa, no navegador do celular ou do comp
 
 ## O que já tem
 
-- Quarto do Pedro, Quarto da Ester, Quarto de Visita, Banheiro, Copa, Cozinha e o corredor que liga todos
-- Portas, cortinas e o vidro do box que abrem e fecham
+- Quarto do Pedro, Quarto da Ester, Quarto de Visita, Quarto de Suíte com o banheiro dele, Banheiro, Copa, Cozinha e o corredor que liga todos
+- Portas, cortinas e os vidros dos boxes que abrem e fecham
 - Uma geladeira que abre, com as prateleiras, as gavetas e o que está guardado nela
-- Espelhos que refletem ao vivo
+- Seis espelhos que refletem ao vivo, também um dentro do outro
 - Janelas de vidro com vista para fora no Quarto da Ester, no Quarto de Visita e na Cozinha
 - Sol que entra pelas janelas da Cozinha e desenha as grades no piso e nas paredes
 - Uma pessoa de 1,80 m, com colisão nas paredes e nos móveis
@@ -38,7 +38,7 @@ Depois, abra http://localhost:8000.
 | Pasta | O que tem |
 |---|---|
 | `index.html`, `js/` | a página e o código do jogo |
-| `casa/casa.json` | a planta: cômodos, portas, geladeira, box, cortinas e lâmpadas, em metros |
+| `casa/casa.json` | a planta: cômodos, portas, geladeira, boxes, cortinas e lâmpadas, em metros |
 | `casa/<cômodo>/atual/` | o modelo, a sombra, a luz e a colisão de cada cômodo |
 | `casa/geladeira/atual/` | a porta de cima e o interior da geladeira, com a luz dela aberta e fechada |
 | `casa/portas/`, `casa/comum/` | as portas e as imagens que mais de um cômodo usa |

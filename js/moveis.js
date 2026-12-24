@@ -24,10 +24,10 @@ function empurrar(peca, dt, tempo, pessoa, solidos) {
 
 /* ---------- portas ---------- */
 export class Porta {
-  /** d: { id, nome, entre: [cômodos], dobradica, fim, largura, altura, espessura, para: 'quarto'|'corredor', graus, vao }. Se não vai até o chão ou não é uma tábua lisa: { base, y0, contorno } */
+  /** d: { id, nome, entre: [cômodos], dobradica, fim, largura, altura, espessura, para: 'quarto'|'corredor', graus, vao, recua?: 1 quando quem a fecha parado no caminho dela também dá uns passos para trás }. Se não vai até o chão ou não é uma tábua lisa: { base, y0, contorno } */
   constructor(d) {
     this.id = d.id; this.nome = d.nome; this.entre = d.entre; this.dados = d; this.tipo = 'porta';
-    this.p = 0; this.alvo = 0; this.travada = 0;
+    this.p = 0; this.alvo = 0; this.travada = 0; this.recua = !!d.recua;
     const [hx, hy] = d.dobradica, l = hypot(d.fim[0] - hx, d.fim[1] - hy);
     this.d = [(d.fim[0] - hx) / l, (d.fim[1] - hy) / l];        // fechada, da dobradiça para a maçaneta
     this.n = [-this.d[1], this.d[0]];                          // para o corredor
@@ -115,12 +115,12 @@ function cruzamento(p, q, base, topo, o, v) {
 }
 
 /* ---------- folhas de correr ----------
-   O vidro do box: anda no próprio plano, com o puxador e as beiradas junto. */
+   O vidro do box: anda no próprio plano, com o puxador e as beiradas junto. feita: 1 quando o modelo foi feito com ela aberta; comeca: 1 quando o jogo abre com ela aberta. */
 export class Correr {
   /** d: { id, comodo, nome, pecas: começo do nome no modelo, de e ate: a folha fechada na planta, da borda que abre à outra, corre: metros, de "de" para "ate", espessura, base, topo } */
   constructor(d) {
     this.id = d.id; this.entre = [d.comodo]; this.comodo = d.comodo; this.dados = d; this.tipo = 'correr';
-    this.p = 0; this.alvo = 0; this.travada = 0; this.pecas = [];
+    this.p = this.alvo = d.comeca ?? 0; this.travada = 0; this.pecas = [];
     this.largura = hypot(d.ate[0] - d.de[0], d.ate[1] - d.de[1]); this.u = [(d.ate[0] - d.de[0]) / this.largura, (d.ate[1] - d.de[1]) / this.largura];
     this.solido = { comodo: d.comodo, nome: 'Folha', ativo: true, base: d.base, topo: d.topo, pts: [[0, 0], [0, 0], [0, 0], [0, 0]] };
     this.posicionar();
@@ -133,8 +133,8 @@ export class Correr {
   /** Ponto da planta a s da borda que abre (com a folha fechada) e n para o lado. */
   no(s, n = 0) { const [x, y] = this.dados.de, [ux, uy] = this.u; return [x + ux * s - uy * n, y + uy * s + ux * n]; }
   posicionar() {
-    const k = this.andou, e = this.dados.espessura / 2, s = this.solido, q = [this.no(k, -e), this.no(k + this.largura, -e), this.no(k + this.largura, e), this.no(k, e)];
-    for (const o of this.pecas) { o.matrix.makeTranslation(this.u[0] * k, 0, -this.u[1] * k); o.matrixWorldNeedsUpdate = true; }
+    const k = this.andou, g = k - (this.dados.feita ?? 0) * this.dados.corre, e = this.dados.espessura / 2, s = this.solido, q = [this.no(k, -e), this.no(k + this.largura, -e), this.no(k + this.largura, e), this.no(k, e)];
+    for (const o of this.pecas) { o.matrix.makeTranslation(this.u[0] * g, 0, -this.u[1] * g); o.matrixWorldNeedsUpdate = true; }
     s.pts = q; const xs = q.map(v => v[0]), ys = q.map(v => v[1]); s.x0 = min(...xs); s.x1 = max(...xs); s.y0 = min(...ys); s.y1 = max(...ys);
   }
   mexer(dt, pessoa, solidos) { return empurrar(this, dt, 1.0, pessoa, solidos); }
@@ -150,11 +150,11 @@ const ONDAS = 3.804, MARGEM = 0.04, COLUNAS = 96, LADRILHO = 0.31;
 const encolhe = f => { let s = 0; for (let i = 0; i < 16; i++) s += cos(f * cos(PI * (i + 0.5) / 32)); return s / 16; };   // largura por metro de pano, com ângulo máximo f
 
 export class Cortina {
-  /** d: { id, comodo, de, ate (eixo do varão na planta), para: [x, y] normal para dentro do quarto, z, afasta, fechada: [s0, s1], meio, aberta: [[s0, s1], [s0, s1]], base, barra?: a aberta, medida na barra } */
+  /** d: { id, comodo, de, ate (eixo do varão na planta), para: [x, y] normal para dentro do quarto, z, afasta, fechada: [s0, s1], meio, aberta: [[s0, s1], [s0, s1]], base, barra?: a aberta, medida na barra, liso?: cor do pano sem estampa, ilhos?: cor dos ilhoses, vira?: 1 quando as beiradas ficam para o lado do quarto, comeca?: 1 quando o jogo abre com ela aberta } */
   constructor(d, { tecido, relevo }) {
     this.id = d.id; this.entre = [d.comodo]; this.comodo = d.comodo; this.dados = d; this.tipo = 'cortina';
-    this.p = 0; this.alvo = 0; this.solto = { value: 0 };                    // solto: 0 com o pano fechado, 1 assim que ele corre (para o clarão da janela)
-    this.vai = this.vel = 0; this.antes = 0;      // vai: balanço do pano, em metros na barra
+    this.p = this.alvo = d.comeca ?? 0; this.solto = { value: 0 };                    // solto: 0 com o pano fechado, 1 assim que ele corre (para o clarão da janela)
+    this.vai = this.vel = 0; this.antes = suave(this.p);      // vai: balanço do pano, em metros na barra
     const l = hypot(d.ate[0] - d.de[0], d.ate[1] - d.de[1]); this.u = [(d.ate[0] - d.de[0]) / l, (d.ate[1] - d.de[1]) / l];
     this.topo = d.z + 0.046; this.pano = 1.2 * abs(d.meio - d.fechada[0]);   // tecido de sobra: 20% a mais que o vão
     this.a = [new THREE.Vector4(), new THREE.Vector4()]; this.b = [new THREE.Vector4(1, 0, 1, 0), new THREE.Vector4(1, 0, 1, 0)];
@@ -166,7 +166,7 @@ export class Cortina {
   acionar() { this.alvo = this.alvo ? 0 : 1; }
 
   montar(tecido, relevo) {
-    const { base } = this.dados, t = this.topo, z = this.dados.z, costura = 0.80;
+    const { base, liso, ilhos = '#1b1a19' } = this.dados, t = this.topo, z = this.dados.z, costura = 0.80;
     // alturas das linhas da malha, com a costura do cós e a da barra
     const L = [[t, 0.97], [t - 0.012, 1], [z, 1], [t - 0.088, 1], [t - 0.0905, costura], [t - 0.093, 1]];
     for (let i = 1; i <= 9; i++) L.push([t - 0.093 - (t - 0.093 - base - 0.064) * i / 10, 1]);
@@ -178,13 +178,13 @@ export class Cortina {
     }
     for (const [nome, a, m] of [['position', new Float32Array(n * 3), 3], ['normal', new Float32Array(n * 3), 3], ['uv', uv, 2], ['noPano', noPano, 2], ['color', cor, 3], ['abafa', new Float32Array(n), 1]]) g.setAttribute(nome, new THREE.BufferAttribute(a, m));
     g.setIndex(idx); g.boundingSphere = null;
-    this.malha = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'Cortina', map: tecido, normalMap: relevo, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.93, side: THREE.DoubleSide, vertexColors: true }));
+    this.malha = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'Cortina', ...(liso ? { color: liso } : { map: tecido, normalMap: relevo }), normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.93, side: THREE.DoubleSide, vertexColors: true }));
     this.malha.name = 'Cortina'; this.malha.frustumCulled = false; this.malha.matrixAutoUpdate = false;
     // ilhós: plaquinhas escuras, uma em cada ponto em que o pano atravessa o varão
     const f = new THREE.Shape(), s = 0.0225, r = 0.006; f.moveTo(-s + r, -s); f.lineTo(s - r, -s); f.quadraticCurveTo(s, -s, s, -s + r); f.lineTo(s, s - r); f.quadraticCurveTo(s, s, s - r, s); f.lineTo(-s + r, s); f.quadraticCurveTo(-s, s, -s, s - r); f.lineTo(-s, -s + r); f.quadraticCurveTo(-s, -s, -s + r, -s);
     const e = new THREE.ExtrudeGeometry(f, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 4 }); e.translate(0, 0, -0.002);
     e.setAttribute('abafa', new THREE.BufferAttribute(new Float32Array(e.attributes.position.count).fill(0.8), 1)); this.porPano = 8;
-    this.ilhos = new THREE.InstancedMesh(e, new THREE.MeshStandardMaterial({ name: 'Ilhos', color: '#1b1a19', roughness: 0.42 }), 2 * this.porPano); this.ilhos.name = 'Cortina_Ilhos'; this.ilhos.frustumCulled = false; this.ilhos.matrixAutoUpdate = false;
+    this.ilhos = new THREE.InstancedMesh(e, new THREE.MeshStandardMaterial({ name: 'Ilhos', color: ilhos, roughness: 0.42 }), 2 * this.porPano); this.ilhos.name = 'Cortina_Ilhos'; this.ilhos.frustumCulled = false; this.ilhos.matrixAutoUpdate = false;
     this.objetos = [this.malha, this.ilhos];
   }
 
@@ -193,7 +193,7 @@ export class Cortina {
 
   posicionar() {
     const d = this.dados, e = suave(this.p), nc = COLUNAS + 1, nl = this.linhas.length, g = this.malha.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, B = g.attributes.abafa.array;
-    const [ux, uy] = this.u, [nx, ny] = d.para, alto = this.topo - d.base, folga = d.afasta - 0.020, M = new THREE.Matrix4(), S = this._s ??= new Float32Array(nc), D = this._d ??= new Float32Array(nc), passo = this.pano / COLUNAS;
+    const [ux, uy] = this.u, [nx, ny] = d.para, lado = d.vira ? -1 : 1, alto = this.topo - d.base, folga = d.afasta - 0.020, M = new THREE.Matrix4(), S = this._s ??= new Float32Array(nc), D = this._d ??= new Float32Array(nc), passo = this.pano / COLUNAS;
     this.panos = []; this.solto.value = min(1, this.p / 0.1);
     for (let k = 0; k < 2; k++) {
       const fora = d.fechada[k] + (d.aberta[k][k] - d.fechada[k]) * e, dentro = d.meio + (d.aberta[k][1 - k] - d.meio) * e, w = abs(dentro - fora), dir = k ? -1 : 1, reta = this.dobra(w), abre = d.barra && e > 0 ? [0, 1].map(q => (d.barra[k][q ? 1 - k : k] - d.aberta[k][q ? 1 - k : k]) * e) : null;   // presa em cima, a cortina aberta se espalha na barra
@@ -204,7 +204,7 @@ export class Cortina {
         const f0 = fora + (abre ? abre[0] * b : 0), w = abs(dentro + (abre ? abre[1] * b : 0) - f0), f = abre ? this.dobra(w) : reta;
         let s = 0, y = 0, soma = 0; S[0] = D[0] = 0;
         for (let i = 1; i < nc; i++) {
-          const a = (i - 0.5) / COLUNAS, th = 2 * PI * ONDAS * (a - MARGEM) + 0.40 * b * sin(2 * PI * (0.83 * a + 0.27 + 0.4 * k)), v = f * (1 + 0.10 * sin(2 * PI * (1.31 * a + 0.13 + 0.37 * k)) + 0.07 * sin(2 * PI * (2.9 * a + 0.41 + 0.21 * k)) + 0.13 * b * sin(2 * PI * (0.6 * a + 0.1 + 0.5 * k))) * cos(th);
+          const a = (i - 0.5) / COLUNAS, th = 2 * PI * ONDAS * (a - MARGEM) + 0.40 * b * sin(2 * PI * (0.83 * a + 0.27 + 0.4 * k)), v = lado * f * (1 + 0.10 * sin(2 * PI * (1.31 * a + 0.13 + 0.37 * k)) + 0.07 * sin(2 * PI * (2.9 * a + 0.41 + 0.21 * k)) + 0.13 * b * sin(2 * PI * (0.6 * a + 0.1 + 0.5 * k))) * cos(th);
           s += cos(v); y += sin(v); S[i] = s; D[i] = y * passo; soma += D[i];
         }
         const m = soma / COLUNAS, z = w / s, bal = this.vai * b ** 1.6; raso = Infinity; fundo = -Infinity;

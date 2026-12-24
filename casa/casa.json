@@ -21,8 +21,37 @@
   "pedro",
   "ester",
   "visita",
-  "banheiro"
+  "banheiro",
+  "copa_b"
  ],
+ "entradas": {
+  "quarto-de-suite": [
+   [
+    "copa_b",
+    "copa"
+   ],
+   [
+    "suite_banho",
+    "banheiro-da-suite"
+   ]
+  ],
+  "banheiro-da-suite": [
+   [
+    "suite_banho",
+    "quarto-de-suite"
+   ]
+  ],
+  "suite_banho": [
+   [
+    "suite_banho",
+    "quarto-de-suite"
+   ],
+   [
+    "suite_banho",
+    "banheiro-da-suite"
+   ]
+  ]
+ },
  "passagens": [
   {
    "entre": [
@@ -45,7 +74,6 @@
  "avisos": {
   "fora": "O outro lado desta porta ainda não foi escaneado",
   "copa_a": "O outro lado desta porta ainda não foi escaneado",
-  "copa_b": "O outro lado desta porta ainda não foi escaneado",
   "coz_sul": "O outro lado desta porta ainda não foi escaneado",
   "coz_fora": "O outro lado desta porta ainda não foi escaneado"
  },
@@ -68,11 +96,11 @@
   "arquivos": {
    "modelo": {
     "nome": "modelo.json",
-    "bytes": 5070061
+    "bytes": 5366277
    },
    "luz": {
     "nome": "luz.jpg",
-    "bytes": 317337
+    "bytes": 308929
    }
   },
   "faixa": 1.6
@@ -232,7 +260,7 @@
       },
       "colisao": {
        "nome": "colisao.json",
-       "bytes": 3267
+       "bytes": 3140
       }
      },
      "lampadas": [
@@ -739,6 +767,179 @@
      }
     }
    }
+  },
+  {
+   "id": "quarto-de-suite",
+   "nome": "Quarto de Suíte",
+   "altura": 3.02,
+   "contorno": [
+    [
+     -1.283,
+     -4.31
+    ],
+    [
+     3.499,
+     -4.31
+    ],
+    [
+     3.478,
+     -8.07
+    ],
+    [
+     -1.177,
+     -7.951
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/quarto-de-suite/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 9434502
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 948347
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 580416
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 1593
+      }
+     },
+     "lampadas": [
+      {
+       "x": 1.12,
+       "y": -6.17,
+       "z": 2.995,
+       "forca": 46.0,
+       "cor": [
+        0.88,
+        0.925,
+        1.0
+       ],
+       "tamanho": 0.28
+      }
+     ],
+     "centroReflexo": [
+      1.75,
+      -6.1,
+      1.45
+     ],
+     "noReflexo": [
+      "Guarda_Roupa_Corpo",
+      "Guarda_Roupa_Portas",
+      "Penteadeira",
+      "Cama_Base",
+      "Colcha",
+      "Cortina_Cama",
+      "Rack_TV",
+      "Televisao",
+      "Cornija"
+     ],
+     "lustre": 1
+    }
+   }
+  },
+  {
+   "id": "banheiro-da-suite",
+   "nome": "Banheiro da Suíte",
+   "altura": 3.02,
+   "contorno": [
+    [
+     -1.325,
+     -2.288
+    ],
+    [
+     1.225,
+     -2.337
+    ],
+    [
+     1.24,
+     -4.102
+    ],
+    [
+     -1.275,
+     -4.096
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/banheiro-da-suite/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 6386124
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 854095
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 465655
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 1282
+      }
+     },
+     "lampadas": [
+      {
+       "x": -0.08,
+       "y": -3.19,
+       "z": 2.995,
+       "forca": 16.5,
+       "cor": [
+        0.97,
+        0.96,
+        1.0
+       ],
+       "tamanho": 0.17
+      }
+     ],
+     "centroReflexo": [
+      0.15,
+      -3.15,
+      1.45
+     ],
+     "noReflexo": [
+      "Bancada_Pia",
+      "Pia_Azulejos",
+      "Vaso",
+      "Fora_Fume",
+      "Porta_Marco"
+     ],
+     "vidros": {
+      "Box_Fixo_Vidro": [
+       0.755,
+       0.88,
+       0.838
+      ],
+      "Box_Corre_Vidro": [
+       0.905,
+       0.968,
+       0.952
+      ]
+     },
+     "veus": {
+      "Box_Corre_Vidro": {
+       "cor": [
+        2.2,
+        2.7,
+        2.4
+       ],
+       "dentro": 0.3,
+       "fixo": "Box_Fixo_Vidro"
+      }
+     },
+     "lustre": 1
+    }
+   }
   }
  ],
  "portas": [
@@ -935,12 +1136,13 @@
   },
   {
    "id": "copa_b",
-   "nome": "Porta à direita da geladeira",
+   "nome": "Quarto de Suíte",
    "entre": [
+    "quarto-de-suite",
     "copa"
    ],
    "lados": [
-    null,
+    "quarto-de-suite",
     "copa"
    ],
    "dobradica": [
@@ -955,14 +1157,46 @@
    "altura": 2.105,
    "espessura": 0.035,
    "para": "corredor",
-   "graus": 82,
+   "graus": 74,
    "vao": {
     "largura": 0.779,
     "altura": 2.093,
     "de": -0.15,
     "ate": 0.0
    },
-   "aviso": "copa_b"
+   "recua": 1
+  },
+  {
+   "id": "suite_banho",
+   "nome": "Banheiro da Suíte",
+   "entre": [
+    "quarto-de-suite",
+    "banheiro-da-suite"
+   ],
+   "lados": [
+    "quarto-de-suite",
+    "banheiro-da-suite"
+   ],
+   "dobradica": [
+    0.913,
+    -4.1
+   ],
+   "fim": [
+    0.293,
+    -4.1
+   ],
+   "largura": 0.62,
+   "altura": 2.085,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 88,
+   "vao": {
+    "largura": 0.572,
+    "altura": 2.079,
+    "de": 0.0365,
+    "ate": 0.21
+   },
+   "recua": 1
   },
   {
    "id": "coz_sul",
@@ -1050,6 +1284,26 @@
    "espessura": 0.01,
    "base": 0.0,
    "topo": 1.85
+  },
+  {
+   "id": "box-suite",
+   "comodo": "banheiro-da-suite",
+   "nome": "box",
+   "pecas": "Box_Corre_",
+   "de": [
+    -0.399,
+    -2.312
+   ],
+   "ate": [
+    -0.399,
+    -3.232
+   ],
+   "corre": 0.648,
+   "espessura": 0.01,
+   "base": 0.0,
+   "topo": 1.812,
+   "feita": 1,
+   "comeca": 1
   }
  ],
  "degraus": [
@@ -1153,6 +1407,54 @@
      2.016
     ]
    ]
+  },
+  {
+   "id": "cortina-quarto-de-suite",
+   "comodo": "quarto-de-suite",
+   "de": [
+    2.3816,
+    -7.9549
+   ],
+   "ate": [
+    0.3313,
+    -7.9025
+   ],
+   "para": [
+    0.02556,
+    0.99967
+   ],
+   "z": 2.59,
+   "afasta": 0.087,
+   "meio": 0.971,
+   "fechada": [
+    0.141,
+    1.801
+   ],
+   "aberta": [
+    [
+     0.162,
+     0.369
+    ],
+    [
+     1.597,
+     1.779
+    ]
+   ],
+   "base": 0.93,
+   "barra": [
+    [
+     0.118,
+     0.441
+    ],
+    [
+     1.536,
+     1.846
+    ]
+   ],
+   "liso": "#d5d3cd",
+   "ilhos": "#b4b5b4",
+   "vira": 1,
+   "comeca": 1
   }
  ]
 }

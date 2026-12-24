@@ -2,8 +2,9 @@
 // Cada versão de cada cômodo tem a própria pasta, com modelo, luz e colisão, tudo nas mesmas coordenadas: a planta da casa.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import { iluminar, valoresDeLuz, capturarAmbiente, retangulo } from './luz.js';
+import { Espelhos } from './espelhos.js';
+import { fazerVidro, fazerVeu } from './vidro.js';
 import { Porta, PortaDeMovel, Cortina, Correr } from './moveis.js';
 import { solidosDe, dentro } from './pessoa.js';
 
@@ -57,43 +58,6 @@ async function lerLuz(buffer) {
 /** Espera a tela dar um quadro: é onde o trabalho pesado se divide enquanto a pessoa anda. */
 const respiro = () => new Promise(ok => { let foi = false; const vai = () => { if (!foi) { foi = true; ok(); } }; requestAnimationFrame(vai); setTimeout(vai, 60); });
 
-/* ---------- espelho ---------- */
-const VIDRO = {
-  name: 'Espelho',
-  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
-  vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv4;
-    void main(){ vUv4 = textureMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; varying vec4 vUv4;
-    void main(){ gl_FragColor = vec4( texture2DProj( tDiffuse, vUv4 ).rgb * vec3( 0.93, 0.95, 0.94 ), 1.0 );
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-};
-/** Troca um retângulo do modelo (material "Espelho_Reflexo") por um espelho que reflete ao vivo. */
-function fazerEspelho(malha, meio) {
-  const p = malha.geometry.attributes.position, v = [], c = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) v.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(malha.matrixWorld));
-  v.forEach(q => c.add(q)); c.divideScalar(v.length);
-  const i = malha.geometry.index.array, n = new THREE.Vector3().subVectors(v[i[1]], v[i[0]]).cross(new THREE.Vector3().subVectors(v[i[2]], v[i[0]])).normalize();
-  if (n.dot(new THREE.Vector3().subVectors(meio, c)) < 0) n.negate();          // o lado do vidro é o que olha para o cômodo
-  const lado = new THREE.Vector3(0, 1, 0).cross(n).normalize(), alto = new THREE.Vector3().crossVectors(n, lado);
-  let w = 0, h = 0;
-  for (const q of v) { q.sub(c); w = Math.max(w, Math.abs(q.dot(lado))); h = Math.max(h, Math.abs(q.dot(alto))); }
-  const e = new Reflector(new THREE.PlaneGeometry(2 * w, 2 * h), { textureWidth: 512, textureHeight: 512, clipBias: 0.0005, multisample: 4, shader: VIDRO });
-  e.name = malha.name; e.matrixAutoUpdate = false; e.matrix.makeBasis(lado, alto, n).setPosition(c);
-  return e;
-}
-
-/* ---------- vidro de cor ----------
-   Escurece o que está atrás dele na cor do vidro e soma o próprio reflexo: dois desenhos do mesmo retângulo, nesta ordem. */
-function fazerVidro(malha, cor) {
-  const reflexo = new THREE.Mesh(malha.geometry, new THREE.MeshStandardMaterial({ name: 'Vidro_Reflexo', color: '#000', roughness: 0.05, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  malha.material = new THREE.MeshBasicMaterial({ name: 'Vidro_Cor', transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
-  malha.material.color.setRGB(...cor, THREE.SRGBColorSpace);
-  reflexo.name = malha.name + '_Reflexo'; reflexo.matrixAutoUpdate = false; reflexo.matrix.copy(malha.matrix); malha.parent.add(reflexo); reflexo.updateMatrixWorld(true);
-  return reflexo;
-}
-
 /* ---------- vista de fora ----------
    Dois quartos dão para o mesmo quintal, e cada um tem a sua vista, feita de uma foto. O que está lá fora só aparece através
    da própria abertura: dois planos em pé, do olho às beiradas dela, cortam o resto. */
@@ -118,8 +82,9 @@ export class Casa {
     this.versao = 'atual'; this.figuras = {};
     this.portas = dados.portas.map(d => new Porta(d)); this.cortinas = []; this.corredicas = [];   // corrediças: o vidro do box
     const pm = new THREE.PMREMGenerator(renderer); this.escuro = pm.fromScene(new THREE.Scene()).texture; pm.dispose();   // enquanto não há fotografia do ambiente
+    this.espelhos = new Espelhos((...a) => this.vaosDe(...a));
     this.passagens = dados.passagens || [];         // vãos sem porta: { entre: [cômodo, cômodo], de?: só conta para quem está num destes }
-    this.caixas = {};
+    this.caixas = {}; this.entradas = [];            // entradas: as lâmpadas de outros cômodos que chegam pelas portas
   }
   dadosDe(id) { return this.dados.comodos.find(c => c.id === id); }
   porta(id) { return this.portas.find(p => p.id === id); }
@@ -178,9 +143,9 @@ export class Casa {
     const lampadas = v.lampadas.map(q => ({ pos: paraCena(q.x, q.y, q.z), cor: new THREE.Color().setRGB(...q.cor).multiplyScalar(q.forca), tamanho: q.tamanho }));
     const corredor = id === this.dados.corredor, aberto = !corredor && this.ligados(id).includes(this.dados.corredor), cortinas = (this.dados.cortinas || []).filter(c => c.comodo === id).map(c => new Cortina(c, { tecido: this.figuras['cortina.jpg'], relevo: this.figuras['cortina_n.jpg'] }));
     const portas = this.portasDe(id), solares = portas.filter(p => p.dados.dia);           // solares: as que dão para a rua
-    const folhas = portas.length + trazidos.length, luz = corredor ? this.luzCorredor(caixa, centro) : valoresDeLuz({ lampadas, anteparos: folhas + 2 * cortinas.length, portas: folhas, claros: solares.length, caixa, centro, sombra });
+    const folhas = portas.length + trazidos.length, luz = corredor ? this.luzCorredor(caixa, centro) : valoresDeLuz({ lampadas, anteparos: folhas + 2 * cortinas.length, portas: folhas, claros: solares.length, caixa, centro, sombra, lustre: v.lustre });
     this.caixas[id] = { caixa, centro };
-    const luzCasca = aberto ? this.comVizinhas(luz) : luz;                                // o piso e as paredes de quem é aberto para o corredor continuam a luz dele
+    const vindas = this.dados.entradas?.[id], luzCasca = aberto ? this.comVizinhas(luz, this._corredor) : vindas ? this.comVizinhas(luz, this.entrando(vindas, caixa, centro)) : luz;      // o piso e as paredes de quem é aberto para o corredor continuam a luz dele; os da Suíte recebem a lâmpada do cômodo ao lado, pela porta aberta
 
     const espelhos = [], materiais = new Set(), casca = new Set(), vidracas = [], vistas = [], tintos = [];
     raiz.traverse(o => {
@@ -194,7 +159,7 @@ export class Casa {
     });
     for (const m of materiais) { if (m.name === 'Luz_LED') m.emissiveIntensity = 9; else iluminar(m, casca.has(m) ? luzCasca : luz, rebatida, this.escuro, { faixa: v.faixa }); }
     for (const o of vistas) { const a = v.aberturas?.find(k => o.name.startsWith(k.vista)); if (a) recortar(o, a.de, a.ate); }
-    const vidros = espelhos.map(o => { const e = fazerEspelho(o, caixa.getCenter(new THREE.Vector3())); o.removeFromParent(); grupo.add(e); return e; });
+    const vidros = espelhos.map(o => { const e = this.espelhos.fazer(o, caixa.getCenter(new THREE.Vector3()), id); o.removeFromParent(); grupo.add(e); return e; });
     const luzPano = (cortinas.length || vidracas.length || tintos.length) && valoresDeLuz({ lampadas, anteparos: portas.length, portas: portas.length, caixa, centro });      // a cortina não tem sombra assada: ela muda de forma
     const atras = clarao && this.clarao(v.clarao, clarao);
     for (const c of cortinas) for (const o of c.objetos) { const passa = atras && o === c.malha; iluminar(o.material, luzPano, null, this.escuro, { defs: { CORTINA: 1, ...(passa && { CLARAO: 1 }) }, u: passa ? { ...atras, claraoSolto: c.solto } : {} }); materiais.add(o.material); grupo.add(o); }
@@ -203,6 +168,7 @@ export class Casa {
       iluminar(o.material, luzPano, null, this.escuro, { defs: { VIDRO: 1 } }); materiais.add(o.material);
     }
     for (const o of tintos) { const e = fazerVidro(o, v.vidros[o.name]); iluminar(e.material, luzPano, null, this.escuro, { defs: { VIDRO: 1, SOBRE_A_TELA: 1 } }); materiais.add(e.material); }
+    for (const [k, d] of Object.entries(v.veus || {})) for (const o of fazerVeu(raiz.getObjectByName(k), d, raiz.getObjectByName(d.fixo), v.vidros)) { iluminar(o.material, luzPano, null, this.escuro, { defs: { VEU: 1 } }); materiais.add(o.material); }
     const corredicas = (this.dados.corredicas || []).filter(c => c.comodo === id).map(c => {
       const f = new Correr(c), g = new THREE.Group(); g.name = 'Folha_' + c.id; g.matrixAutoUpdate = false; grupo.add(g); g.add(...raiz.children.filter(o => o.name.startsWith(c.pecas))); f.pecas.push(g); f.posicionar(); g.updateMatrixWorld(true); return f;
     });
@@ -213,7 +179,6 @@ export class Casa {
     };
     if (aosPoucos) for (const t of q.texturas) { await respiro(); this.renderer.initTexture(t); }
     this.montados.set(chave, q); this.cortinas.push(...cortinas); this.corredicas.push(...corredicas); this._s = null;
-    if (this.medida) this.medirEspelhos(...this.medida);
     if (aosPoucos) await respiro();
     this.atualizar(); this.fotografar(q);
     for (const k of this.ligados(id)) { const m = this.comodo(k); if (m) { if (aosPoucos) await respiro(); this.fotografar(m); } }      // quem é aberto para este passa a refletir ele
@@ -260,16 +225,34 @@ export class Casa {
 
   /** O corredor não tem lâmpada: recebe a dos quartos, pelas portas, e a da Copa, que já vem assada porque nada fecha o caminho dela. */
   luzCorredor(caixa, centro) {
-    const n = this.dados.vizinhas.length;
-    this._corredor ??= valoresDeLuz({ vizinhas: n, claros: n, caixa, centro });
+    const l = this.dados.vizinhas;
+    this._corredor ??= this.entrando(l.map(id => [id, this.porta(id).entre.find(k => k !== this.dados.corredor)]), caixa, centro, l.length);
     this._corredor.u.caixaMin.value = caixa.min; this._corredor.u.caixaMax.value = caixa.max; this._corredor.u.centro.value = centro;
     return this._corredor;
   }
-  /** Os mesmos valores de luz, mais as lâmpadas dos quartos que chegam pelo corredor. */
-  comVizinhas(luz) {
-    const c = this._corredor.u, n = this.dados.vizinhas.length, u = { ...luz.u };
-    for (const k of ['vizinhaPos', 'vizinhaCor', 'vizinhaTam', 'vizinhaPeso', 'vaoA', 'vaoB', 'folhaA', 'folhaB', 'claroPos', 'claroDir', 'claroCor', 'claroPeso']) u[k] = c[k];
-    return { defs: { ...luz.defs, N_VIZINHAS: n, N_CLAROS: n }, u };
+  /** Lâmpadas de outros cômodos que chegam pelas portas. lista: [porta, cômodo da lâmpada]. claros: quantas delas trazem também a claridade do quarto, para o corredor, que não tem lâmpada. */
+  entrando(lista, caixa, centro, claros = 0) {
+    const luz = valoresDeLuz({ vizinhas: lista.length, claros, caixa, centro });
+    this.entradas.push({ luz, lista: lista.map(([p, de]) => ({ porta: this.porta(p), de })) }); return luz;
+  }
+  /** Os mesmos valores de luz, mais as lâmpadas que chegam pelas portas. */
+  comVizinhas(luz, { defs, u: c }) {
+    const u = { ...luz.u }, claros = defs.N_CLAROS;
+    for (const k of ['vizinhaPos', 'vizinhaCor', 'vizinhaTam', 'vizinhaPeso', 'vaoA', 'vaoB', 'folhaA', 'folhaB', ...(claros ? ['claroPos', 'claroDir', 'claroCor', 'claroPeso'] : [])]) u[k] = c[k];
+    return { defs: { ...luz.defs, N_VIZINHAS: defs.N_VIZINHAS, ...(claros && { N_CLAROS: claros }) }, u };
+  }
+  /** Os vãos das portas abertas de um cômodo, por onde ele é visto de outro (de: onde está quem olha). Null para quem está dentro dele ou no próprio vão. */
+  vaosDe(id, de, olho) {
+    if (!(de ??= this.aqui) || de === id) return null;
+    const abertas = this.portasDe(id).filter(p => p.aberta);
+    const noVao = ({ d, n, dados: { dobradica: [x, y], largura, vao } }) => {
+      const dx = olho.x - x, dy = -olho.z - y, s = dx * d[0] + dy * d[1], fundo = dx * n[0] + dy * n[1];
+      return s > -0.1 && s < largura + 0.1 && fundo > vao.de - 0.1 && fundo < vao.ate + 0.1;
+    };
+    return abertas.some(noVao) ? null : abertas.map(p => {
+      const { largura, vao } = p.dados, a = (largura - vao.largura) / 2, meio = (vao.de + vao.ate) / 2;
+      return [[a, 0], [largura - a, 0], [largura - a, vao.altura], [a, vao.altura]].map(([s, z]) => paraCena(...p.doVao(s, meio), z));
+    });
   }
 
   /** As portas com os batentes: ficam entre dois cômodos, então têm luz própria, que mistura a dos dois. */
@@ -277,18 +260,21 @@ export class Casa {
     const p = this.dados.pecas, [bm, bl] = await Promise.all(['modelo', 'luz'].map(k => baixar(p.pasta + p.arquivos[k].nome, p.arquivos[k].bytes, andou)));
     const [{ raiz, texturas }, rebatida] = await Promise.all([this.lerModelo(bm), lerLuz(bl)]); rebatida.colorSpace = THREE.SRGBColorSpace;
     const c = this.dadosDe(this.dados.corredor), xs = c.contorno.map(q => q[0]), ys = c.contorno.map(q => q[1]), caixa = new THREE.Box3(new THREE.Vector3(Math.min(...xs), 0, -Math.max(...ys)), new THREE.Vector3(Math.max(...xs), c.altura, -Math.min(...ys))), centro = paraCena(...c.versoes[this.versao].centroReflexo);
-    const luz = this.luzCorredor(caixa, centro), vizinhas = this.dados.vizinhas; this.grupoPecas = new THREE.Group(); this.cena.add(this.grupoPecas); this.pecas = []; this.texturasPecas = [...texturas, rebatida];
+    const luz = this.luzCorredor(caixa, centro), vizinhas = this.dados.vizinhas, luzes = {}; this.grupoPecas = new THREE.Group(); this.cena.add(this.grupoPecas); this.pecas = []; this.texturasPecas = [...texturas, rebatida];
     for (const porta of this.portas) for (const [prefixo, batente] of [['Folha_', 0], ['Batente_', 1]]) {
       const o = raiz.children.find(n => n.name === prefixo + porta.id); if (!o) continue;
       const g = new THREE.Group(); g.name = o.name; g.matrixAutoUpdate = false; g.add(o); this.grupoPecas.add(g); g.updateMatrixWorld(true);
-      const dn = porta.n, [frente, quarto] = porta.dados.lados, u = {                     // frente: o cômodo para onde n aponta; quarto: o do outro lado. Um dos dois pode não existir ainda
+      const dn = porta.n, [frente, quarto] = porta.dados.lados, propria = this.dados.entradas?.[porta.id];      // propria: a porta entre dois cômodos acesos recebe a lâmpada de cada lado
+      if (propria) luzes[porta.id] ??= this.entrando(propria, caixa, centro);
+      const luzDela = luzes[porta.id] ?? luz, minhas = propria ? propria.map(() => true) : vizinhas.map(v => !!quarto && this.porta(v).entre.includes(quarto));      // minhas: a lâmpada do próprio quarto
+      const u = {                     // frente: o cômodo para onde n aponta; quarto: o do outro lado. Um dos dois pode não existir ainda
         fechada: { value: null }, dobradica: { value: new THREE.Vector4(porta.dados.dobradica[0], -porta.dados.dobradica[1], dn[0], -dn[1]) }, abertura: { value: 0 }, abreParaDentro: { value: porta.paraFora ? 0 : 1 },
         eBatente: { value: batente }, fundo: { value: batente ? porta.dados.vao.ate : porta.y0 + porta.dados.espessura / 2 }, envFora: { value: this.escuro }, forcaDentro: { value: quarto || porta.dados.dia ? 1 : 0.22 }, forcaFora: { value: frente || porta.dados.dia ? 1 : 0.22 }, espessura: { value: porta.dados.espessura },
         foraMin: { value: caixa.min }, foraMax: { value: caixa.max }, foraCentro: { value: centro }, caixaMin: { value: caixa.min.clone() }, caixaMax: { value: caixa.max.clone() }, centro: { value: centro.clone() },
-        vizinhaPeso: { value: vizinhas.map(() => 0) }, claroPeso: { value: 0 },
+        vizinhaPeso: { value: minhas.map(() => 0) }, claroPeso: { value: 0 },
       }, troca = new Map(), mats = [];
-      o.traverse(m => { if (!m.isMesh) return; u.fechada.value ??= m.matrixWorld.clone(); if (!troca.has(m.material)) { const n = m.material.clone(); troca.set(m.material, n); iluminar(n, luz, rebatida, this.escuro, { defs: { PORTA: 1 }, u, faixa: p.faixa }); mats.push(n); } m.material = troca.get(m.material); });
-      this.pecas.push({ porta, batente, grupo: g, u, mats, frente, quarto, minhas: vizinhas.map(v => !!quarto && this.porta(v).entre.includes(quarto)) });       // minhas: a lâmpada do próprio quarto
+      o.traverse(m => { if (!m.isMesh) return; u.fechada.value ??= m.matrixWorld.clone(); if (!troca.has(m.material)) { const n = m.material.clone(); troca.set(m.material, n); iluminar(n, luzDela, rebatida, this.escuro, { defs: { PORTA: 1 }, u, faixa: p.faixa }); mats.push(n); } m.material = troca.get(m.material); });
+      this.pecas.push({ porta, batente, grupo: g, u, mats, frente, quarto, minhas, acesas: luzDela.u.vizinhaPeso });
       if (!batente) { porta.pecas.push(g); porta.posicionar(); }
     }
     for (const t of this.texturasPecas) this.renderer.initTexture(t);
@@ -297,14 +283,14 @@ export class Casa {
   /** Passa para os materiais o estado das portas, dos móveis e das cortinas, e escolhe o que vale a pena desenhar de onde a pessoa está. */
   atualizar(aqui = this.aqui) {
     this.aqui = aqui;
-    const corr = this.dados.corredor, V = this._corredor?.u;
-    this.dados.vizinhas.forEach((id, i) => {
-      const p = this.porta(id), quarto = p.entre.find(k => k !== corr), q = this.comodo(quarto), a = p.abertura; if (!V) return;
-      const { vao } = p.dados, w = p.dados.largura / 2, m = vao.largura / 2;
+    const corr = this.dados.corredor;
+    for (const { lista, luz: { u: V } } of this.entradas) lista.forEach(({ porta: p, de }, i) => {
+      const q = this.comodo(de), { vao, lados } = p.dados, w = p.dados.largura / 2, m = vao.largura / 2;
       if (q?.lampadas[0]) { V.vizinhaPos.value[i].copy(q.lampadas[0].pos); V.vizinhaCor.value[i].copy(q.lampadas[0].cor); V.vizinhaTam.value[i] = q.lampadas[0].tamanho; }
       V.vizinhaPeso.value[i] = q && p.aberta ? 1 : 0; V.folhaA.value[i].copy(p.a); V.folhaB.value[i].copy(p.b);
       for (const [k, n] of [[0, vao.de], [1, vao.ate]]) retangulo(V.vaoA.value[2 * i + k], V.vaoB.value[2 * i + k], p.doVao(w - m, n), p.doVao(w + m, n), -0.02, vao.altura);
-      const [cx, cy] = p.doVao(w, vao.ate); V.claroPos.value[i].set(cx, vao.altura, -cy); V.claroDir.value[i].set(p.n[0], -p.n[1], vao.largura); V.claroCor.value[i].setRGB(...CLARO_DO_QUARTO).multiplyScalar(q ? a : 0);
+      if (!V.claroPos.value[i]) return;                          // a claridade que sai pelo vão: conta no corredor, que é escuro; entre dois cômodos acesos, a porta fechada já devolvia quase a mesma
+      const frente = lados[0] === de, k = frente ? -1 : 1, [cx, cy] = p.doVao(w, frente ? vao.de : vao.ate); V.claroPos.value[i].set(cx, vao.altura, -cy); V.claroDir.value[i].set(k * p.n[0], -k * p.n[1], vao.largura); V.claroCor.value[i].setRGB(...CLARO_DO_QUARTO).multiplyScalar(q && p.entre.includes(corr) ? p.abertura : 0);
     });
     for (const q of this.montados.values()) {
       if (q.luz === this._corredor) continue;
@@ -316,10 +302,10 @@ export class Casa {
         const { vao, largura, dia, lados } = p.dados, [cx, cy] = p.doVao(largura / 2, 0), k = lados[0] ? 1 : -1; U.claroPos.value[i].set(cx, vao.altura, -cy); U.claroDir.value[i].set(k * p.n[0], -k * p.n[1], vao.largura); U.claroCor.value[i].setRGB(...dia).multiplyScalar(p.abertura);
       });
     }
-    for (const { porta, batente, u, quarto, minhas } of this.pecas || []) {
+    for (const { porta, batente, u, quarto, minhas, acesas } of this.pecas || []) {
       const a = porta.abertura; u.abertura.value = a;
       const longe = !porta.entre.includes(corr);                 // a porta que dá para a rua só vê a lâmpada do próprio quarto
-      u.vizinhaPeso.value = minhas.map((minha, i) => !V.vizinhaPeso.value[i] && !(minha && this.comodo(quarto)) || longe && !minha ? 0 : minha || batente || porta.paraFora || !quarto ? 1 : 1 - a);
+      u.vizinhaPeso.value = minhas.map((minha, i) => !acesas.value[i] && !(minha && this.comodo(quarto)) || longe && !minha ? 0 : minha || batente || porta.paraFora || !quarto ? 1 : 1 - a);
       u.claroPeso.value = batente || longe ? 0 : porta.paraFora ? 1 : 1 - a;
     }
     // só o cômodo em que a pessoa está e os que se veem por vãos sem porta e portas abertas
@@ -327,9 +313,9 @@ export class Casa {
     for (let n = 0; n < 3; n++) for (const p of [...this.passagens, ...this.portas]) if ((p.dados ? p.aberta : !p.de || p.de.includes(aqui)) && p.entre.some(k => ve.has(k))) p.entre.forEach(k => ve.add(k));
     this.vistos = ve;
     for (const q of this.montados.values()) {
-      const v = q.versao === this.versao && ve.has(q.id) && !!q.acesa; if (q.grupo.visible && !v) q.vidros.forEach(e => e.getRenderTarget().dispose());      // espelho que ninguém vê não ocupa memória
-      q.grupo.visible = v;
+      q.grupo.visible = q.versao === this.versao && ve.has(q.id) && !!q.acesa;
     }
+    if (![...this.montados.values()].some(q => q.grupo.visible && q.vidros.length)) this.espelhos.soltar();       // sem espelho à vista, o desenho deles não ocupa memória
     for (const { porta, grupo } of this.pecas || []) grupo.visible = porta.entre.some(k => ve.has(k));
   }
 
@@ -346,8 +332,8 @@ export class Casa {
   /** Atualiza o brilho dos materiais de um cômodo a partir dele mesmo, vazio e de portas fechadas (senão o azul da cama aparece onde não deve). O que é aberto para ele entra na fotografia. */
   fotografar(q) {
     const volta = [], mostra = (o, v) => { volta.push([o, o.visible]); o.visible = v; }, giram = [...this.portas, ...this.moveis], abertas = giram.map(p => p.p);
-    giram.forEach(p => { p.p = 0; p.posicionar(); }); const cores = this._corredor?.u.claroCor.value.map(c => c.clone()), pesos = this._corredor?.u.vizinhaPeso.value.slice();
-    if (this._corredor) { this._corredor.u.claroCor.value.forEach(c => c.setRGB(0, 0, 0)); this._corredor.u.vizinhaPeso.value.fill(0); }
+    giram.forEach(p => { p.p = 0; p.posicionar(); }); const luzes = this.entradas.map(({ luz: { u } }) => [u, u.claroCor.value.map(c => c.clone()), u.vizinhaPeso.value.slice()]);
+    for (const [u] of luzes) { u.claroCor.value.forEach(c => c.setRGB(0, 0, 0)); u.vizinhaPeso.value.fill(0); }
     const perto = [q.id, ...this.ligados(q.id)], claras = [];
     for (const m of this.montados.values()) {
       const sim = m === q || m.versao === q.versao && perto.includes(m.id); mostra(m.grupo, sim); if (!sim) continue;
@@ -361,7 +347,7 @@ export class Casa {
     q.ambiente = capturarAmbiente(this.renderer, this.cena, q.pontoReflexo);
     q.materiais.forEach(m => { m.envMap = q.ambiente.texture; });
     volta.reverse().forEach(([o, v]) => { o.visible = v; }); claras.forEach(([m, c]) => m.color.copy(c)); antes?.dispose();
-    giram.forEach((p, i) => { p.p = abertas[i]; p.posicionar(); }); cores?.forEach((c, i) => this._corredor.u.claroCor.value[i].copy(c)); pesos?.forEach((v, i) => { this._corredor.u.vizinhaPeso.value[i] = v; });
+    giram.forEach((p, i) => { p.p = abertas[i]; p.posicionar(); }); for (const [u, cores, pesos] of luzes) { cores.forEach((c, i) => u.claroCor.value[i].copy(c)); pesos.forEach((v, i) => { u.vizinhaPeso.value[i] = v; }); }
     // cada porta reflete o cômodo de cada lado
     const c = this.comodo(this.dados.corredor);
     for (const k of this.pecas || []) {
@@ -401,9 +387,5 @@ export class Casa {
   chaoEm(x, y) { return this.dados.degraus?.find(d => dentro(d.contorno, x, y))?.z ?? 0; }
   /** Em que cômodo está este ponto da planta. */
   comodoEm(x, y) { return this.dados.comodos.find(d => dentro(d.contorno, x, y)) || null; }
-  medirEspelhos(w, h, dpr) {
-    this.medida = [w, h, dpr];
-    const k = Math.min(1, 1800 / (Math.max(w, h) * dpr));
-    for (const q of this.montados.values()) for (const e of q.vidros) e.getRenderTarget().setSize(Math.round(w * dpr * k), Math.round(h * dpr * k));
-  }
+  medirEspelhos(w, h, dpr) { this.espelhos.medir(w * dpr, h * dpr); }
 }

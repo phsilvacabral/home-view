@@ -44,10 +44,16 @@ const acende = (pos, cor, tamanho, livre) => /* glsl */`{
     #ifdef CORTINA                                           // tecido fino: parte da luz atravessa
       reflectedLight.directDiffuse += max( 0.0, dot( - geometryNormal, lampada.direction ) ) * lampada.color * 0.34 * BRDF_Lambert( material.diffuseColor );
     #endif
+    #ifdef VEU                                               // sabão seco no vidro: a luz passa e clareia os dois lados
+      reflectedLight.directDiffuse += max( 0.0, dot( - geometryNormal, lampada.direction ) ) * lampada.color * BRDF_Lambert( material.diffuseColor );
+    #endif
   }`;
 
 const LAMPADAS = /* glsl */`
   vec3 paraCima = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+  #ifdef LUSTRE                                              // o three.js só faz esta conta quando a cena tem luzes dele: sem ela, a lâmpada não brilha nas superfícies lisas
+    material.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / ( material.dfg.x + material.dfg.y ) - 1.0 );
+  #endif
   #if N_LAMPADAS > 0
     #ifdef COM_SOMBRA
       vec3 sombras = texture2D( sombra, vLightMapUv ).rgb;   // um canal por lâmpada: até três por cômodo
@@ -93,6 +99,8 @@ const AMBIENTE = /* glsl */`
       vec3 solto = mix( texture2D( clarao, vec2( naParede.x * 0.5, 0.6 + naParede.y * 0.4 ) ).rgb, texture2D( clarao, vec2( 0.5 + naParede.x * 0.5, 0.6 + naParede.y * 0.4 ) ).rgb, afastado );
       irradiance += PI * claraoForca * mix( texture2D( clarao, vec2( vNoPano.x, vNoPano.y * 0.6 ) ).rgb, solto, claraoSolto );
     #endif
+  #elif defined( VEU )
+    irradiance += PI * textureLod( envMap, normalMundo, ENVMAP_MAX_LOD ).rgb * envMapIntensity * 0.35;
   #elif defined( VIDRO )                                      // o vidro só reflete
   #else
     vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
@@ -132,7 +140,7 @@ const AMBIENTE = /* glsl */`
     vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
     #if defined( CORTINA )
       radiance += iblRadiance * vAbafa;
-    #elif defined( VIDRO )
+    #elif defined( VIDRO ) || defined( VEU )
       radiance += iblRadiance;
     #else
       radiance += iblRadiance * clamp( dot( lightMapTexel.rgb, vec3( 0.333 ) ) * lightMapIntensity * 1.91, 0.0, 1.0 ) * abafa;   // 1.91: 6 / PI
@@ -152,10 +160,10 @@ export function retangulo(a, b, p, q, base, topo, vale = 1) {
 }
 export const pares = n => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 1, 0));
 
-/** Valores de luz de um cômodo, compartilhados por todos os materiais dele. anteparos: portas primeiro (as dos móveis também contam), depois os panos das cortinas. */
-export function valoresDeLuz({ lampadas = [], anteparos = 0, portas = 0, vizinhas = 0, claros = 0, caixa, centro, sombra = null, claroPeso = 1 }) {
+/** Valores de luz de um cômodo, compartilhados por todos os materiais dele. lustre: 1 quando a lâmpada brilha nas superfícies lisas. anteparos: portas primeiro (as dos móveis também contam), depois os panos das cortinas. */
+export function valoresDeLuz({ lampadas = [], anteparos = 0, portas = 0, vizinhas = 0, claros = 0, caixa, centro, sombra = null, claroPeso = 1, lustre = 0 }) {
   return {
-    defs: { N_LAMPADAS: lampadas.length, N_ANTEPAROS: anteparos, N_PORTAS: portas, N_VIZINHAS: vizinhas, N_CLAROS: claros, ...(sombra && { COM_SOMBRA: 1 }) },
+    defs: { N_LAMPADAS: lampadas.length, N_ANTEPAROS: anteparos, N_PORTAS: portas, N_VIZINHAS: vizinhas, N_CLAROS: claros, ...(sombra && { COM_SOMBRA: 1 }), ...(lustre && { LUSTRE: 1 }) },
     u: {
       sombra: { value: sombra },
       lampadaPos: { value: lampadas.map(l => l.pos) }, lampadaCor: { value: lampadas.map(l => l.cor) }, lampadaTam: { value: lampadas.map(l => l.tamanho) },
