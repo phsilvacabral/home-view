@@ -1,4 +1,4 @@
-// O que se mexe na casa: portas, folhas de correr e cortinas. Cada peça tem um andamento p (0 fechada, 1 aberta) que caminha até o alvo.
+// O que se mexe na casa: portas, a porta da geladeira, folhas de correr e cortinas. Cada peça tem um andamento p (0 fechada, 1 aberta) que caminha até o alvo.
 import * as THREE from 'three';
 import { retangulo } from './luz.js';
 
@@ -11,7 +11,7 @@ function empurrar(peca, dt, tempo, pessoa, solidos) {
   const antes = peca.p, k = dt / tempo; peca.p = peca.alvo > antes ? min(peca.alvo, antes + k) : max(peca.alvo, antes - k);
   peca.posicionar();
   if (pessoa) {
-    if (peca.alvo) peca.darEspaco?.(dt, pessoa, solidos);
+    if (peca.alvo || peca.recua) peca.darEspaco?.(dt, pessoa, solidos);
     const { x, y } = pessoa; pessoa.desencostar(solidos);
     if (pessoa.aperto(solidos) > 0.004) {
       pessoa.x = x; pessoa.y = y; peca.p = antes; peca.posicionar();
@@ -24,7 +24,7 @@ function empurrar(peca, dt, tempo, pessoa, solidos) {
 
 /* ---------- portas ---------- */
 export class Porta {
-  /** d: { id, nome, entre: [cômodos], dobradica, fim, largura, altura, espessura, para: 'quarto'|'corredor', graus, vao } */
+  /** d: { id, nome, entre: [cômodos], dobradica, fim, largura, altura, espessura, para: 'quarto'|'corredor', graus, vao }. Se não vai até o chão ou não é uma tábua lisa: { base, y0, contorno } */
   constructor(d) {
     this.id = d.id; this.nome = d.nome; this.entre = d.entre; this.dados = d; this.tipo = 'porta';
     this.p = 0; this.alvo = 0; this.travada = 0;
@@ -32,9 +32,10 @@ export class Porta {
     this.d = [(d.fim[0] - hx) / l, (d.fim[1] - hy) / l];        // fechada, da dobradiça para a maçaneta
     this.n = [-this.d[1], this.d[0]];                          // para o corredor
     this.paraFora = d.para === 'corredor'; this.sentido = this.paraFora ? 1 : -1;
-    this.y0 = this.paraFora ? -d.espessura : 0;                // a folha ocupa de y0 a y0 + espessura, na direção de n
+    this.y0 = d.y0 ?? (this.paraFora ? -d.espessura : 0);      // a folha ocupa de y0 a y0 + espessura, na direção de n
+    this.base = d.base ?? 0;
     this.matriz = new THREE.Matrix4(); this.pecas = [];        // objetos 3D que giram junto
-    this.solido = { nome: 'Porta', tipo: 'peca', ativo: true, base: 0, topo: d.altura, pts: [[0, 0], [0, 0], [0, 0], [0, 0]] };
+    this.solido = { nome: 'Porta', tipo: 'peca', ativo: true, base: this.base, topo: d.altura, pts: [[0, 0], [0, 0], [0, 0], [0, 0]] };
     this.a = new THREE.Vector4(); this.b = new THREE.Vector4();   // a folha, como anteparo da luz
     this.posicionar();
   }
@@ -55,27 +56,54 @@ export class Porta {
     this.matriz.makeRotationY(a); const m = this.matriz.elements;   // gira em volta da dobradiça
     m[12] = hx - (m[0] * hx + m[8] * -hy); m[14] = -hy - (m[2] * hx + m[10] * -hy);
     for (const o of this.pecas) { o.matrix.copy(this.matriz); o.matrixWorldNeedsUpdate = true; }
-    const s = this.solido, q = [this.ponto(0, y0), this.ponto(w, y0), this.ponto(w, y1), this.ponto(0, y1)];
-    let area = 0; q.forEach(([x, y], i) => { const [u, v] = q[(i + 1) % 4]; area += x * v - u * y; });
+    const s = this.solido, q = (this.dados.contorno ?? [[0, y0], [w, y0], [w, y1], [0, y1]]).map(k => this.ponto(...k));
+    let area = 0; q.forEach(([x, y], i) => { const [u, v] = q[(i + 1) % q.length]; area += x * v - u * y; });
     s.pts = area > 0 ? q : q.reverse();
     const xs = q.map(k => k[0]), ys = q.map(k => k[1]); s.x0 = min(...xs); s.x1 = max(...xs); s.y0 = min(...ys); s.y1 = max(...ys);
     const f = 0.045 * (1 - this.abertura), ym = (y0 + y1) / 2;  // encostada no batente, não deixa fresta de luz
-    retangulo(this.a, this.b, this.ponto(-f, ym), this.ponto(w + f, ym), -0.02, altura + f);
+    retangulo(this.a, this.b, this.ponto(-f, ym), this.ponto(w + f, ym), this.base - 0.02, altura + f);
   }
   acionar() { this.alvo = this.alvo ? 0 : 1; this.travada = 0; }
   get acao() { return this.alvo ? 'Fechar porta' : 'Abrir porta'; }
   mexer(dt, pessoa, solidos) { return empurrar(this, dt, this.alvo ? 1.15 : 1.05, pessoa, solidos); }
-  /** Quem abre a porta parado na frente dela dá uns passos para trás, para fora do giro da folha. */
+  /** Quem mexe na porta parado no caminho dela dá uns passos para trás, para fora do giro da folha. */
   darEspaco(dt, pessoa, solidos) {
     const [hx, hy] = this.dados.dobradica, vx = pessoa.x - hx, vy = pessoa.y - hy, r = hypot(vx, vy), fora = this.dados.largura + pessoa.raio + 0.03; if (r >= fora || r < 0.05) return;
     const lado = this.sentido * (vx * this.n[0] + vy * this.n[1]), frente = vx * this.d[0] + vy * this.d[1], ang = Math.atan2(lado, frente), sobra = Math.asin(min(1, pessoa.raio / r));
-    if (ang < this.angulo - sobra || ang - sobra > this.dados.graus * PI / 180) return;             // já passou por ela, ou está além de onde a folha para
+    if (this.alvo ? ang < this.angulo - sobra || ang - sobra > this.dados.graus * PI / 180 : ang - sobra > this.angulo) return;      // ela já passou por ele, ou não chega até onde ele está
     const k = min(fora - r, 1.3 * dt) / r; pessoa.x += vx * k; pessoa.y += vy * k; pessoa.desencostar(solidos);
   }
   /** Segmento da planta que a mão alcança. */
   get alcance() { return [this.ponto(0, 0), this.ponto(this.dados.largura, 0)]; }
   /** Distância em que um raio (origem o, direção v, na cena) cruza a folha, ou Infinity. */
-  raio(o, v) { return cruzamento(this.ponto(0, 0), this.ponto(this.dados.largura, 0), 0, this.dados.altura, o, v); }
+  raio(o, v) { return cruzamento(this.ponto(0, 0), this.ponto(this.dados.largura, 0), this.base, this.dados.altura, o, v); }
+}
+
+/* ---------- porta de móvel ----------
+   A geladeira. A porta gira como as outras, com as prateleiras e as garrafas dela, e fechada faz parte do móvel. O que está
+   lá dentro só é desenhado com ela aberta, e a luz de dentro acende logo que ela sai do lugar. */
+export class PortaDeMovel extends Porta {
+  /** d: o mesmo de Porta, com { comodo, nome, base, y0, contorno: a folha com o que ela carrega, porta: começo do nome das peças que giram, casca: a face de fora, fechada: as peças que se veem com ela fechada } */
+  constructor(d) {
+    super({ ...d, entre: [d.comodo], para: 'corredor' });
+    this.comodo = d.comodo; this.tipo = 'movel'; this.recua = true;            // recua: quem fecha parado na frente também dá uns passos para trás
+    this.solido.nome = 'Porta_Movel'; this.solido.comodo = d.comodo;
+    this.escondidas = []; this.lampadas = [];                                  // o que some com ela fechada; os materiais das lâmpadas de dentro
+    this.luzFolha = { value: 0 }; this.luzDentro = { value: 0 };               // de 0, a luz assada com ela fechada, a 1, com ela aberta: a face de fora muda com o giro, o resto logo no começo
+    this.posicionar();
+  }
+  get acao() { return `${this.alvo ? 'Fechar' : 'Abrir'} ${this.dados.nome}`; }
+  posicionar() {
+    super.posicionar(); this.solido.ativo = this.aberta; if (!this.luzDentro) return;
+    const t = min(1, this.angulo / 0.21); this.luzDentro.value = t * t * (3 - 2 * t); this.luzFolha.value = this.angulo / (this.dados.graus * PI / 180);
+    for (const o of this.escondidas) o.visible = this.aberta;
+    for (const m of this.lampadas) m.emissiveIntensity = 9 * this.luzDentro.value;
+  }
+  /** O vão do móvel: onde a porta está quando fechada. */
+  get vao() { return [this.doVao(0, 0), this.doVao(this.dados.largura, 0)]; }
+  /** Aberta, a mão pega tanto na folha quanto no vão. */
+  get alcances() { return this.aberta ? [this.vao, this.alcance] : [this.vao]; }
+  raio(o, v) { return min(this.aberta ? super.raio(o, v) : Infinity, cruzamento(...this.vao, this.base, this.dados.altura, o, v)); }
 }
 
 /** Raio contra um retângulo em pé que vai de p a q na planta. */

@@ -23,19 +23,34 @@
   "visita",
   "banheiro"
  ],
- "sala": {
-  "y": 0.49,
-  "cor": [
-   1.17,
-   1.2415,
-   1.3
-  ]
- },
+ "passagens": [
+  {
+   "entre": [
+    "corredor",
+    "copa"
+   ]
+  },
+  {
+   "entre": [
+    "copa",
+    "cozinha"
+   ],
+   "de": [
+    "corredor",
+    "copa",
+    "cozinha"
+   ]
+  }
+ ],
  "avisos": {
-  "sala": "A sala ainda não foi escaneada",
-  "fora": "O outro lado desta porta ainda não foi escaneado"
+  "fora": "O outro lado desta porta ainda não foi escaneado",
+  "copa_a": "O outro lado desta porta ainda não foi escaneado",
+  "copa_b": "O outro lado desta porta ainda não foi escaneado",
+  "coz_sul": "O outro lado desta porta ainda não foi escaneado",
+  "coz_fora": "O outro lado desta porta ainda não foi escaneado"
  },
  "comum": {
+  "azulejo_cozinha.jpg": 21639,
   "batente.jpg": 38326,
   "cortina.jpg": 27055,
   "cortina_n.jpg": 59573,
@@ -43,20 +58,23 @@
   "ladrilho.jpg": 72847,
   "ladrilho_mr.jpg": 19347,
   "ladrilho_n.jpg": 5656,
-  "parede_n.jpg": 73855
+  "ladrilho_social.jpg": 74883,
+  "parede_n.jpg": 73855,
+  "tapete_croche.jpg": 127680
  },
  "pecas": {
   "pasta": "casa/portas/atual/",
   "arquivos": {
    "modelo": {
     "nome": "modelo.json",
-    "bytes": 3446749
+    "bytes": 5070061
    },
    "luz": {
     "nome": "luz.jpg",
-    "bytes": 166794
+    "bytes": 301263
    }
-  }
+  },
+  "faixa": 1.6
  },
  "comodos": [
   {
@@ -139,11 +157,11 @@
     ],
     [
      3.332,
-     0.49
+     0.512
     ],
     [
      1.418,
-     0.49
+     0.512
     ]
    ],
    "versoes": {
@@ -152,15 +170,15 @@
      "arquivos": {
       "modelo": {
        "nome": "modelo.json",
-       "bytes": 179919
+       "bytes": 173719
       },
       "luz": {
        "nome": "luz.jpg",
-       "bytes": 112582
+       "bytes": 68096
       },
       "colisao": {
        "nome": "colisao.json",
-       "bytes": 587
+       "bytes": 477
       }
      },
      "lampadas": [],
@@ -168,6 +186,249 @@
       2.375,
       1.25,
       1.45
+     ],
+     "faixa": 1.6
+    }
+   }
+  },
+  {
+   "id": "copa",
+   "nome": "Copa",
+   "altura": 3.02,
+   "contorno": [
+    [
+     1.418,
+     0.512
+    ],
+    [
+     5.66,
+     0.512
+    ],
+    [
+     5.66,
+     -4.16
+    ],
+    [
+     1.418,
+     -4.16
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/copa/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 6850063
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 542864
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 541335
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 3269
+      }
+     },
+     "lampadas": [
+      {
+       "x": 3.45,
+       "y": -1.44,
+       "z": 2.995,
+       "forca": 46.0,
+       "cor": [
+        1.0,
+        0.985,
+        0.955
+       ],
+       "tamanho": 0.28
+      }
+     ],
+     "centroReflexo": [
+      3.6,
+      -2.55,
+      1.45
+     ],
+     "faixa": 1.6,
+     "noReflexo": [
+      "Balcao",
+      "Geladeira_",
+      "Armario_Base",
+      "Armario_Portas",
+      "Armario_Estante",
+      "Mesa_Tampo"
+     ],
+     "moveis": [
+      {
+       "id": "geladeira",
+       "nome": "geladeira",
+       "comodo": "copa",
+       "pasta": "casa/geladeira/atual/",
+       "arquivos": {
+        "modelo": {
+         "nome": "modelo.json",
+         "bytes": 2481012
+        },
+        "sombra": {
+         "nome": "sombra.jpg",
+         "bytes": 847636
+        },
+        "luz": {
+         "nome": "luz.jpg",
+         "bytes": 384434
+        },
+        "luzFechada": {
+         "nome": "luz_fechada.jpg",
+         "bytes": 128993
+        }
+       },
+       "faixa": 2.4,
+       "dobradica": [
+        2.7723,
+        -3.4547
+       ],
+       "fim": [
+        3.5496,
+        -3.421
+       ],
+       "largura": 0.778,
+       "base": 0.866,
+       "altura": 1.905,
+       "espessura": 0.066,
+       "y0": -0.03,
+       "graus": 100,
+       "contorno": [
+        [
+         0,
+         -0.03
+        ],
+        [
+         0.06,
+         -0.145
+        ],
+        [
+         0.713,
+         -0.145
+        ],
+        [
+         0.778,
+         -0.03
+        ],
+        [
+         0.778,
+         0.045
+        ],
+        [
+         0,
+         0.04
+        ]
+       ],
+       "porta": "Gel_Porta_",
+       "casca": "Gel_Porta_Casca",
+       "fechada": [
+        "Gel_Dentro_Moldura",
+        "Gel_Porta_Casca",
+        "Gel_Porta_Forro"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cozinha",
+   "nome": "Cozinha",
+   "altura": 2.8,
+   "contorno": [
+    [
+     5.66,
+     0.94
+    ],
+    [
+     8.15,
+     0.94
+    ],
+    [
+     8.15,
+     -4.47
+    ],
+    [
+     5.66,
+     -4.47
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/cozinha/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 2432694
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 517699
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 1480
+      }
+     },
+     "lampadas": [],
+     "centroReflexo": [
+      6.8,
+      -1.7,
+      1.45
+     ],
+     "faixa": 2.4,
+     "noReflexo": [
+      "Fora_",
+      "Bancada_",
+      "Pia_Inox",
+      "Fogao",
+      "Armario_Correr",
+      "Bebedouro",
+      "Porta_"
+     ],
+     "brilhoFora": 3.0,
+     "aberturas": [
+      {
+       "vista": "Fora_Janela_1",
+       "de": [
+        8.15,
+        0.605
+       ],
+       "ate": [
+        8.15,
+        -1.085
+       ]
+      },
+      {
+       "vista": "Fora_Janela_2",
+       "de": [
+        8.15,
+        -1.38
+       ],
+       "ate": [
+        8.15,
+        -4.385
+       ]
+      },
+      {
+       "vista": "Fora_Porta_Cozinha",
+       "de": [
+        7.143,
+        0.94
+       ],
+       "ate": [
+        7.987,
+        0.94
+       ]
+      }
      ]
     }
    }
@@ -470,6 +731,10 @@
     "corredor",
     "quarto-do-pedro"
    ],
+   "lados": [
+    "corredor",
+    "quarto-do-pedro"
+   ],
    "dobradica": [
     1.2719,
     1.7638
@@ -494,6 +759,10 @@
    "id": "ester",
    "nome": "Quarto da Ester",
    "entre": [
+    "corredor",
+    "quarto-da-ester"
+   ],
+   "lados": [
     "corredor",
     "quarto-da-ester"
    ],
@@ -524,6 +793,10 @@
     "corredor",
     "quarto-de-visita"
    ],
+   "lados": [
+    "corredor",
+    "quarto-de-visita"
+   ],
    "dobradica": [
     3.309,
     2.008
@@ -548,6 +821,10 @@
    "id": "banheiro",
    "nome": "Banheiro",
    "entre": [
+    "corredor",
+    "banheiro"
+   ],
+   "lados": [
     "corredor",
     "banheiro"
    ],
@@ -577,6 +854,10 @@
    "entre": [
     "quarto-de-visita"
    ],
+   "lados": [
+    null,
+    "quarto-de-visita"
+   ],
    "dobradica": [
     5.613,
     5.978
@@ -601,6 +882,135 @@
     1.15,
     0.93,
     0.86
+   ]
+  },
+  {
+   "id": "copa_a",
+   "nome": "Porta à esquerda da geladeira",
+   "entre": [
+    "copa"
+   ],
+   "lados": [
+    "copa",
+    null
+   ],
+   "dobradica": [
+    4.12,
+    -4.31
+   ],
+   "fim": [
+    4.91,
+    -4.31
+   ],
+   "largura": 0.79,
+   "altura": 2.105,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 82,
+   "vao": {
+    "largura": 0.776,
+    "altura": 2.099,
+    "de": 0.0365,
+    "ate": 0.15
+   },
+   "aviso": "copa_a"
+  },
+  {
+   "id": "copa_b",
+   "nome": "Porta à direita da geladeira",
+   "entre": [
+    "copa"
+   ],
+   "lados": [
+    null,
+    "copa"
+   ],
+   "dobradica": [
+    2.56,
+    -4.31
+   ],
+   "fim": [
+    1.765,
+    -4.31
+   ],
+   "largura": 0.795,
+   "altura": 2.105,
+   "espessura": 0.035,
+   "para": "corredor",
+   "graus": 82,
+   "vao": {
+    "largura": 0.779,
+    "altura": 2.093,
+    "de": -0.15,
+    "ate": 0.0
+   },
+   "aviso": "copa_b"
+  },
+  {
+   "id": "coz_sul",
+   "nome": "Porta ao lado do fogão",
+   "entre": [
+    "cozinha"
+   ],
+   "lados": [
+    "cozinha",
+    null
+   ],
+   "dobradica": [
+    5.795,
+    -4.62
+   ],
+   "fim": [
+    6.64,
+    -4.62
+   ],
+   "largura": 0.845,
+   "altura": 2.085,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 82,
+   "vao": {
+    "largura": 0.831,
+    "altura": 2.079,
+    "de": 0.0365,
+    "ate": 0.15
+   },
+   "aviso": "coz_sul"
+  },
+  {
+   "id": "coz_fora",
+   "nome": "Porta de fora da Cozinha",
+   "entre": [
+    "cozinha"
+   ],
+   "lados": [
+    "cozinha",
+    null
+   ],
+   "dobradica": [
+    7.985,
+    0.94
+   ],
+   "fim": [
+    7.145,
+    0.94
+   ],
+   "largura": 0.84,
+   "altura": 2.0,
+   "espessura": 0.035,
+   "para": "corredor",
+   "graus": 92,
+   "vao": {
+    "largura": 0.824,
+    "altura": 1.992,
+    "de": -0.147,
+    "ate": 0.0
+   },
+   "aviso": "coz_fora",
+   "dia": [
+    1.05,
+    1.05,
+    1.02
    ]
   }
  ],

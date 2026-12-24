@@ -1,6 +1,6 @@
 // Iluminação da casa. A lâmpada de cada quarto é calculada ao vivo, com o relevo dos materiais; a sombra dela e a luz
 // rebatida nas paredes vêm prontas em duas imagens, lidas no segundo mapa de UV do modelo.
-// O que se mexe (portas e cortinas) entra na conta como retângulos: tapam a lâmpada quando estão no caminho, e o vão
+// O que se mexe (portas, a porta da geladeira e cortinas) entra na conta como retângulos: tapam a lâmpada quando estão no caminho, e o vão
 // de uma porta aberta deixa a luz do quarto passar para o corredor.
 // Tudo é por cômodo, sem luzes globais na cena: a lâmpada de um quarto não atravessa a parede do vizinho.
 import * as THREE from 'three';
@@ -10,8 +10,6 @@ function troca(texto, de, para) {
   if (!texto.includes(de)) console.warn('trecho não encontrado no three.js:', de.slice(0, 70));
   return texto.replace(de, para);
 }
-
-const NEVOA_ALTURA = y => `mix( vec3( 0.66, 0.72, 0.80 ), vec3( 1.0 ), smoothstep( - 0.2, 2.1, ${y} ) )`;
 
 /* ---------- geometria da luz ----------
    Um retângulo em pé é dado por a = (x, z de um canto; direção no chão) e b = (largura, base, topo, 1 se vale). */
@@ -53,6 +51,9 @@ const LAMPADAS = /* glsl */`
   #if N_LAMPADAS > 0
     #ifdef COM_SOMBRA
       vec3 sombras = texture2D( sombra, vLightMapUv ).rgb;   // um canal por lâmpada: até três por cômodo
+      #ifdef MOVEL                                            // no móvel que abre, um canal com ele aberto e outro fechado
+        sombras = vec3( mix( sombras.g * aparece, sombras.r, abertura ) );
+      #endif
     #else
       vec3 sombras = vec3( 1.0 );
     #endif
@@ -95,6 +96,9 @@ const AMBIENTE = /* glsl */`
   #elif defined( VIDRO )                                      // o vidro só reflete
   #else
     vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
+    #ifdef MOVEL
+      lightMapTexel.rgb = mix( texture2D( luzFechada, vLightMapUv ).rgb * aparece, lightMapTexel.rgb, abertura );
+    #endif
     float abafa = 1.0;
     #if N_ANTEPAROS > N_PORTAS                                // atrás da cortina fechada a parede escurece (os primeiros anteparos são portas)
       for ( int j = N_PORTAS; j < N_ANTEPAROS; j ++ ) {
@@ -131,7 +135,7 @@ const AMBIENTE = /* glsl */`
     #elif defined( VIDRO )
       radiance += iblRadiance;
     #else
-      radiance += iblRadiance * clamp( dot( lightMapTexel.rgb, vec3( 0.333 ) ) * 6.0, 0.0, 1.0 ) * abafa;
+      radiance += iblRadiance * clamp( dot( lightMapTexel.rgb, vec3( 0.333 ) ) * lightMapIntensity * 1.91, 0.0, 1.0 ) * abafa;   // 1.91: 6 / PI
     #endif
   #endif`;
 
@@ -148,10 +152,10 @@ export function retangulo(a, b, p, q, base, topo, vale = 1) {
 }
 export const pares = n => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 1, 0));
 
-/** Valores de luz de um cômodo, compartilhados por todos os materiais dele. anteparos: portas primeiro, depois os panos das cortinas. */
-export function valoresDeLuz({ lampadas = [], anteparos = 0, portas = 0, vizinhas = 0, claros = 0, caixa, centro, sombra = null, nevoa = null, claroPeso = 1 }) {
+/** Valores de luz de um cômodo, compartilhados por todos os materiais dele. anteparos: portas primeiro (as dos móveis também contam), depois os panos das cortinas. */
+export function valoresDeLuz({ lampadas = [], anteparos = 0, portas = 0, vizinhas = 0, claros = 0, caixa, centro, sombra = null, claroPeso = 1 }) {
   return {
-    defs: { N_LAMPADAS: lampadas.length, N_ANTEPAROS: anteparos, N_PORTAS: portas, N_VIZINHAS: vizinhas, N_CLAROS: claros, ...(sombra && { COM_SOMBRA: 1 }), ...(nevoa && { NEVOA: 1 }) },
+    defs: { N_LAMPADAS: lampadas.length, N_ANTEPAROS: anteparos, N_PORTAS: portas, N_VIZINHAS: vizinhas, N_CLAROS: claros, ...(sombra && { COM_SOMBRA: 1 }) },
     u: {
       sombra: { value: sombra },
       lampadaPos: { value: lampadas.map(l => l.pos) }, lampadaCor: { value: lampadas.map(l => l.cor) }, lampadaTam: { value: lampadas.map(l => l.tamanho) },
@@ -162,14 +166,13 @@ export function valoresDeLuz({ lampadas = [], anteparos = 0, portas = 0, vizinha
       claroPos: { value: Array.from({ length: claros }, () => new THREE.Vector3()) }, claroDir: { value: Array.from({ length: claros }, () => new THREE.Vector3(1, 0, 1)) },
       claroCor: { value: Array.from({ length: claros }, () => new THREE.Color(0)) }, claroPeso: { value: claroPeso },
       caixaMin: { value: caixa.min }, caixaMax: { value: caixa.max }, centro: { value: centro },
-      nevoaOnde: { value: nevoa ? nevoa.onde : new THREE.Vector4() }, nevoaCor: { value: nevoa ? nevoa.cor : new THREE.Color(0) },
     },
   };
 }
 
-/** Prepara um material para a luz de um cômodo. extra: { defs, u } próprios da peça. */
+/** Prepara um material para a luz de um cômodo. extra: { defs, u, faixa } próprios da peça; faixa é o quanto o branco da imagem de luz vale. */
 export function iluminar(m, luz, texturaRebatida, ambiente, extra = {}) {
-  if (texturaRebatida) { m.lightMap = texturaRebatida; m.lightMapIntensity = Math.PI; }
+  if (texturaRebatida) { m.lightMap = texturaRebatida; m.lightMapIntensity = Math.PI * (extra.faixa ?? 1); }
   m.envMap = ambiente; m.envMapIntensity = 1;
   const defs = { ...luz.defs, ...extra.defs }, texto = Object.entries(defs).map(([k, v]) => `#define ${k} ${v}`).join('\n');
   m.onBeforeCompile = s => {
@@ -221,12 +224,12 @@ export function iluminar(m, luz, texturaRebatida, ambiente, extra = {}) {
         #if N_CLAROS > 0
           uniform vec3 claroPos[ N_CLAROS ], claroDir[ N_CLAROS ], claroCor[ N_CLAROS ]; uniform float claroPeso;
         #endif
-        #ifdef NEVOA
-          uniform vec4 nevoaOnde; uniform vec3 nevoaCor;
-        #endif
         #ifdef PORTA
           varying vec3 vFechada; uniform samplerCube envFora; uniform vec3 foraMin, foraMax, foraCentro; uniform vec4 dobradica;
           uniform float abertura, abreParaDentro, eBatente, fundo, forcaDentro, forcaFora, espessura;
+        #endif
+        #ifdef MOVEL
+          uniform sampler2D luzFechada; uniform float abertura, aparece;   // aparece: 0 no que está lá dentro, que fechado fica no escuro
         #endif
         #ifdef CORTINA
           varying float vAbafa;
@@ -257,27 +260,12 @@ export function iluminar(m, luz, texturaRebatida, ambiente, extra = {}) {
             #define NA_TELA( c ) ( c )
           #endif
           gl_FragColor.rgb = NA_TELA( gl_FragColor.rgb + 0.22 ) - NA_TELA( vec3( 0.22 ) );
-        #endif
-        #ifdef NEVOA                                          // perto da sala, que ainda não existe, tudo se desfaz em claridade
-          gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor * ${NEVOA_ALTURA('vMundo.y')}, nevoaOnde.w * pow( clamp( 1.0 - ( dot( vMundo.xz, nevoaOnde.xy ) - nevoaOnde.z ) / 0.36, 0.0, 1.0 ), 1.5 ) * step( - 0.02, dot( vMundo.xz, nevoaOnde.xy ) - nevoaOnde.z ) );
         #endif`)
       .replace('#include <tonemapping_fragment>', '#ifndef SOBRE_A_TELA\n#include <tonemapping_fragment>\n#endif')
       .replace('#include <colorspace_fragment>', '#ifndef SOBRE_A_TELA\n#include <colorspace_fragment>\n#endif');
   };
   const chave = JSON.stringify(defs);
   m.customProgramCacheKey = () => chave;
-}
-
-/** O fim do que foi escaneado: um plano de claridade, um pouco mais denso junto do chão. */
-export function claridade(cor) {
-  return new THREE.ShaderMaterial({
-    name: 'Neblina', uniforms: { cor: { value: cor } },
-    vertexShader: 'varying float alto; void main(){ vec4 p = modelMatrix * vec4( position, 1.0 ); alto = p.y; gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: `uniform vec3 cor; varying float alto; void main(){ gl_FragColor = vec4( cor * ${NEVOA_ALTURA('alto')}, 1.0 );
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-  });
 }
 
 /** Fotografa a cena em volta de um ponto, para o brilho dos materiais. */

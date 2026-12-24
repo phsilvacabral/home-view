@@ -14,7 +14,7 @@ usando(matchMedia('(pointer: coarse)').matches);
 addEventListener('pointerdown', e => usando(e.pointerType !== 'mouse'), true);
 
 const tela = $('cena');
-let renderer, cena, camera, casa, pessoa, controles, local = null, alvo = null;   // local: cômodo em que a pessoa está; alvo: porta, box ou cortina ao alcance da mão
+let renderer, cena, camera, casa, pessoa, controles, local = null, alvo = null;   // local: cômodo em que a pessoa está; alvo: porta, geladeira, box ou cortina ao alcance da mão
 
 /* ---------- tela ---------- */
 const dprCheio = Math.min(devicePixelRatio || 1, 2);
@@ -76,14 +76,15 @@ function equilibrar(ms) {
   dpr = niveis[nivel]; medir();
 }
 
-/* ---------- portas, box e cortinas ---------- */
-const ALCANCE = { porta: 1.45, correr: 1.3, cortina: 2.3 };                   // metros, do corpo até a peça
+/* ---------- portas, geladeira, box e cortinas ---------- */
+const ALCANCE = { porta: 1.45, movel: 1.35, correr: 1.3, cortina: 2.3 };      // metros, do corpo até a peça
 const noPlano = v => Math.atan2(Math.sin(v), Math.cos(v));
 function distancia([p, q]) {                                     // do corpo ao segmento, na planta
   const dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((pessoa.x - p[0]) * dx + (pessoa.y - p[1]) * dy) / (dx * dx + dy * dy)));
   return Math.hypot(p[0] + dx * t - pessoa.x, p[1] + dy * t - pessoa.y);
 }
-const vizinhas = () => [...casa.portas, ...casa.corredicas, ...casa.cortinas].filter(m => m.entre.includes(local));
+const trechos = m => m.alcances ?? [m.alcance], longe = m => Math.min(...trechos(m).map(distancia));      // a geladeira aberta tem dois lugares de pegar: a porta e o vão
+const vizinhas = () => [...casa.portas, ...casa.moveis, ...casa.corredicas, ...casa.cortinas].filter(m => m.entre.includes(local));
 const olho = new THREE.Raycaster(), ponto = new THREE.Vector2();
 /** Peça na direção de um ponto da tela. */
 function apontada(x = 0, y = 0) {
@@ -93,24 +94,25 @@ function apontada(x = 0, y = 0) {
 }
 /** O que a mão alcança agora: o que está na mira ou, na falta, o mais perto de onde a pessoa olha. */
 function procurar() {
-  const perto = m => distancia(m.alcance) <= ALCANCE[m.tipo], a = apontada();
+  const perto = m => longe(m) <= ALCANCE[m.tipo], a = apontada();
   if (a && perto(a)) return a;
   let melhor = null, nota = 1.15;
   for (const m of vizinhas()) {
     if (!perto(m)) continue;
-    const [p, q] = m.alcance, d = distancia(m.alcance), pts = [p, q, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]]; if (m.tipo === 'porta' && m.aberta) pts.push(m.doVao(m.dados.largura / 2, 0));
+    const d = longe(m), pts = trechos(m).flatMap(([p, q]) => [p, q, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]]); if (m.tipo === 'porta' && m.aberta) pts.push(m.doVao(m.dados.largura / 2, 0));
     const ang = Math.min(...pts.map(([x, y]) => Math.abs(noPlano(Math.atan2(x - pessoa.x, y - pessoa.y) - pessoa.giro)))), k = ang + d * 0.3;
     if (ang < 0.8 && k < nota) { nota = k; melhor = m; }
   }
   return melhor;
 }
+const lista = n => n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n.at(-1)}` : n.join('');
 async function agir(m) {
   if (!m) return;
   if (m.tipo === 'porta' && !m.alvo) {
-    const falta = m.entre.filter(k => !casa.pronto(k));
-    if (falta.length) {                                          // o outro lado ainda está chegando: a porta espera
+    const falta = [...new Set(m.entre.flatMap(k => casa.juntos(k)))].filter(k => !casa.pronto(k));
+    if (falta.length) {                                          // o outro lado, e o que se vê dele, ainda está chegando: a porta espera
       if (m.esperando) return;
-      m.esperando = true; recado(`Carregando: ${falta.map(k => casa.dadosDe(k).nome).join(' e ')}`, 60);
+      m.esperando = true; recado(`Carregando: ${lista(falta.map(k => casa.dadosDe(k).nome))}`, 60);
       try { await Promise.all(falta.map(k => casa.montar(k))); } catch { recado('Não consegui carregar o outro lado. Tente de novo.'); return; } finally { m.esperando = false; }
       recado('');
     }
@@ -122,8 +124,7 @@ async function agir(m) {
 /* ---------- avisos na tela ---------- */
 function avisos() {
   const c = casa.comodoEm(pessoa.x, pessoa.y);
-  if (c && c.id !== local) { local = c.id; viuSala = false; casa.atualizar(local); anunciar(c.nome); }
-  if (local === casa.dados.corredor && !viuSala && Math.cos(pessoa.giro) < -0.72) { viuSala = true; recado(casa.dados.avisos.sala); }   // olhou para o lado da casa que ainda não existe
+  if (c && c.id !== local) { local = c.id; casa.atualizar(local); anunciar(c.nome); }
   if (pessoa.tocou) { if (pessoa.tocou !== tocado) recado(casa.dados.avisos[pessoa.tocou]); tocado = pessoa.tocou; pessoa.tocou = null; clearTimeout(solta); solta = setTimeout(() => { tocado = null; }, 5000); }
   const a = controles.ligado ? procurar() : null;
   if (a !== alvo || a && $('agir-texto').textContent !== a.acao) { alvo = a; $('agir').hidden = !a; if (a) $('agir-texto').textContent = a.acao; }
@@ -132,7 +133,7 @@ function avisos() {
   if (controles.usou.andar && controles.usou.olhar) $('dica-teclas').classList.add('sai');
   mouseSolto();
 }
-let tocado = null, solta = 0, some = 0, viuSala = false;
+let tocado = null, solta = 0, some = 0;
 function recado(texto, segundos = 3.2) {
   const r = $('recado'); clearTimeout(some); if (texto) r.textContent = texto; r.classList.toggle('mostra', !!texto);
   if (texto) some = setTimeout(() => r.classList.remove('mostra'), segundos * 1000);
@@ -178,18 +179,18 @@ async function comecar(antesDisso) {
     casa = new Casa(renderer, cena, dados);
     pessoa = new Pessoa(dados.pessoa);
     const id = casa.dadosDe(antesDisso?.dentro && casa.comodoEm(antesDisso.x, antesDisso.y)?.id)?.id ?? dados.inicio.comodo; $('onde').textContent = casa.dadosDe(id).nome;
-    const total = casa.bytesDe(id) + casa.bytesDe('comum') + casa.bytesDe('pecas'); let ja = 0;
+    const primeiros = casa.juntos(id), total = [...primeiros, 'comum', 'pecas'].reduce((s, k) => s + casa.bytesDe(k), 0); let ja = 0;      // com o que é aberto para ele
     const mb = n => (n / 1e6).toFixed(1).replace('.', ',');
     const andou = n => { ja += n; $('nivel').style.transform = `scaleX(${ja / total})`; $('situacao').textContent = `Carregando ${mb(ja)} de ${mb(total)} MB`; };
     andou(0);
     await casa.baixarComum(andou); await casa.montarPecas(andou);
-    await casa.montar(id, andou);
+    for (const k of primeiros) await casa.montar(k, andou);
     $('situacao').textContent = 'Acendendo a luz'; casa.atualizar(id);
     controles = new Controles(tela, { anel: $('anel'), pino: $('pino') }, pedir);
     controles.aoPrender = mouseSolto; controles.aoAgir = () => agir(alvo);
     controles.aoTocar = (x, y) => {
       const m = x === undefined ? apontada() || alvo : apontada(x / largura * 2 - 1, 1 - y / altura * 2); if (!m) return;
-      if (distancia(m.alcance) <= ALCANCE[m.tipo] + 0.6) agir(m); else recado('Chegue mais perto');
+      if (longe(m) <= ALCANCE[m.tipo] + 0.6) agir(m); else recado('Chegue mais perto');
     };
     medir(); porNaEntrada();
     new ResizeObserver(() => { medir(); desenhar(); }).observe(tela);

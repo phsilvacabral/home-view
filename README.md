@@ -6,8 +6,9 @@ Uma casa em 3D para andar em primeira pessoa, no navegador do celular ou do comp
 
 ## O que já tem
 
-- Quarto do Pedro, Quarto da Ester, Quarto de Visita, Banheiro e o corredor que liga todos
+- Quarto do Pedro, Quarto da Ester, Quarto de Visita, Banheiro, Copa, Cozinha e o corredor que liga todos
 - Portas, cortinas e o vidro do box que abrem e fecham
+- Uma geladeira que abre, com as prateleiras, as gavetas e o que está guardado nela
 - Espelhos que refletem ao vivo
 - Janelas de vidro com vista para fora no Quarto da Ester e no Quarto de Visita
 - Uma pessoa de 1,80 m, com colisão nas paredes e nos móveis
@@ -18,7 +19,7 @@ Uma casa em 3D para andar em primeira pessoa, no navegador do celular ou do comp
 |---|---|---|
 | Andar | arraste do lado esquerdo da tela | W A S D |
 | Olhar | arraste do lado direito | mouse |
-| Abrir e fechar | toque na porta, na cortina, no box ou no botão | E |
+| Abrir e fechar | toque na porta, na geladeira, na cortina, no box ou no botão | E |
 | Mais rápido | arraste mais longe do centro | Shift |
 
 ## Rodar no próprio computador
@@ -36,7 +37,8 @@ Depois, abra http://localhost:8000.
 | Pasta | O que tem |
 |---|---|
 | `index.html`, `js/` | a página e o código do jogo |
-| `casa/casa.json` | a planta: cômodos, portas, box, cortinas e lâmpadas, em metros |
+| `casa/casa.json` | a planta: cômodos, portas, geladeira, box, cortinas e lâmpadas, em metros |
 | `casa/<cômodo>/atual/` | o modelo, a sombra, a luz e a colisão de cada cômodo |
+| `casa/geladeira/atual/` | a porta de cima e o interior da geladeira, com a luz dela aberta e fechada |
 | `casa/portas/`, `casa/comum/` | as portas e as imagens que mais de um cômodo usa |
 | `lib/` | three.js 0.187.0 (licença MIT) |
