@@ -55,6 +55,7 @@
   "cortina.jpg": 27055,
   "cortina_n.jpg": 59573,
   "granito.jpg": 35720,
+  "granito_ubatuba.jpg": 264763,
   "ladrilho.jpg": 72847,
   "ladrilho_mr.jpg": 19347,
   "ladrilho_n.jpg": 5656,
@@ -71,7 +72,7 @@
    },
    "luz": {
     "nome": "luz.jpg",
-    "bytes": 301263
+    "bytes": 317337
    }
   },
   "faixa": 1.6
@@ -174,7 +175,7 @@
       },
       "luz": {
        "nome": "luz.jpg",
-       "bytes": 68096
+       "bytes": 68264
       },
       "colisao": {
        "nome": "colisao.json",
@@ -219,19 +220,19 @@
      "arquivos": {
       "modelo": {
        "nome": "modelo.json",
-       "bytes": 6850063
+       "bytes": 9260911
       },
       "sombra": {
        "nome": "sombra.jpg",
-       "bytes": 542864
+       "bytes": 570883
       },
       "luz": {
        "nome": "luz.jpg",
-       "bytes": 541335
+       "bytes": 535190
       },
       "colisao": {
        "nome": "colisao.json",
-       "bytes": 3269
+       "bytes": 3267
       }
      },
      "lampadas": [
@@ -271,19 +272,19 @@
        "arquivos": {
         "modelo": {
          "nome": "modelo.json",
-         "bytes": 2481012
+         "bytes": 2480904
         },
         "sombra": {
          "nome": "sombra.jpg",
-         "bytes": 847636
+         "bytes": 847678
         },
         "luz": {
          "nome": "luz.jpg",
-         "bytes": 384434
+         "bytes": 364661
         },
         "luzFechada": {
          "nome": "luz_fechada.jpg",
-         "bytes": 128993
+         "bytes": 119084
         }
        },
        "faixa": 2.4,
@@ -367,18 +368,35 @@
      "arquivos": {
       "modelo": {
        "nome": "modelo.json",
-       "bytes": 2432694
+       "bytes": 7829810
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 243787
       },
       "luz": {
        "nome": "luz.jpg",
-       "bytes": 517699
+       "bytes": 563280
       },
       "colisao": {
        "nome": "colisao.json",
-       "bytes": 1480
+       "bytes": 1454
       }
      },
-     "lampadas": [],
+     "lampadas": [
+      {
+       "x": 120.9506,
+       "y": 52.536,
+       "z": 156.1029,
+       "forca": 1149193,
+       "cor": [
+        1.0,
+        0.885,
+        0.72
+       ],
+       "tamanho": 1.8599999999999999
+      }
+     ],
      "centroReflexo": [
       6.8,
       -1.7,
@@ -394,28 +412,28 @@
       "Bebedouro",
       "Porta_"
      ],
-     "brilhoFora": 3.0,
+     "brilhoFora": 2.1,
      "aberturas": [
       {
        "vista": "Fora_Janela_1",
        "de": [
         8.15,
-        0.605
+        0.619
        ],
        "ate": [
         8.15,
-        -1.085
+        -1.119
        ]
       },
       {
        "vista": "Fora_Janela_2",
        "de": [
         8.15,
-        -1.38
+        -1.367
        ],
        "ate": [
         8.15,
-        -4.385
+        -4.467
        ]
       },
       {

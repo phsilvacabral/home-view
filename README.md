@@ -10,7 +10,8 @@ Uma casa em 3D para andar em primeira pessoa, no navegador do celular ou do comp
 - Portas, cortinas e o vidro do box que abrem e fecham
 - Uma geladeira que abre, com as prateleiras, as gavetas e o que está guardado nela
 - Espelhos que refletem ao vivo
-- Janelas de vidro com vista para fora no Quarto da Ester e no Quarto de Visita
+- Janelas de vidro com vista para fora no Quarto da Ester, no Quarto de Visita e na Cozinha
+- Sol que entra pelas janelas da Cozinha e desenha as grades no piso e nas paredes
 - Uma pessoa de 1,80 m, com colisão nas paredes e nos móveis
 
 ## Como andar
