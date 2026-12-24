@@ -1,9 +1,26 @@
-// O que se mexe na casa: portas e cortinas. Cada peça tem um andamento p (0 fechada, 1 aberta) que caminha até o alvo.
+// O que se mexe na casa: portas, folhas de correr e cortinas. Cada peça tem um andamento p (0 fechada, 1 aberta) que caminha até o alvo.
 import * as THREE from 'three';
 import { retangulo } from './luz.js';
 
 const { hypot, sin, cos, abs, min, max, PI } = Math;
 const suave = t => 0.5 - 0.5 * cos(PI * t);                    // sai devagar, chega devagar
+
+/** Um passo da animação de uma peça dura. Ela empurra a pessoa; se a pessoa não tem para onde ir, a peça espera e depois desiste. */
+function empurrar(peca, dt, tempo, pessoa, solidos) {
+  if (!peca.mexendo) return false;
+  const antes = peca.p, k = dt / tempo; peca.p = peca.alvo > antes ? min(peca.alvo, antes + k) : max(peca.alvo, antes - k);
+  peca.posicionar();
+  if (pessoa) {
+    if (peca.alvo) peca.darEspaco?.(dt, pessoa, solidos);
+    const { x, y } = pessoa; pessoa.desencostar(solidos);
+    if (pessoa.aperto(solidos) > 0.004) {
+      pessoa.x = x; pessoa.y = y; peca.p = antes; peca.posicionar();
+      if ((peca.travada += dt) > 0.7) { peca.alvo = 1 - peca.alvo; peca.travada = 0; }
+      return true;
+    }
+  }
+  peca.travada = 0; return true;
+}
 
 /* ---------- portas ---------- */
 export class Porta {
@@ -47,22 +64,7 @@ export class Porta {
   }
   acionar() { this.alvo = this.alvo ? 0 : 1; this.travada = 0; }
   get acao() { return this.alvo ? 'Fechar porta' : 'Abrir porta'; }
-  /** Um passo da animação. A folha empurra a pessoa; se ela não tem para onde ir, a porta espera e depois desiste. */
-  mexer(dt, pessoa, solidos) {
-    if (!this.mexendo) return false;
-    const antes = this.p, k = dt / (this.alvo ? 1.15 : 1.05); this.p = this.alvo > antes ? min(this.alvo, antes + k) : max(this.alvo, antes - k);
-    this.posicionar();
-    if (pessoa) {
-      if (this.alvo) this.darEspaco(dt, pessoa, solidos);
-      const { x, y } = pessoa; pessoa.desencostar(solidos);
-      if (pessoa.aperto(solidos) > 0.004) {
-        pessoa.x = x; pessoa.y = y; this.p = antes; this.posicionar();
-        if ((this.travada += dt) > 0.7) { this.alvo = 1 - this.alvo; this.travada = 0; }
-        return true;
-      }
-    }
-    this.travada = 0; return true;
-  }
+  mexer(dt, pessoa, solidos) { return empurrar(this, dt, this.alvo ? 1.15 : 1.05, pessoa, solidos); }
   /** Quem abre a porta parado na frente dela dá uns passos para trás, para fora do giro da folha. */
   darEspaco(dt, pessoa, solidos) {
     const [hx, hy] = this.dados.dobradica, vx = pessoa.x - hx, vy = pessoa.y - hy, r = hypot(vx, vy), fora = this.dados.largura + pessoa.raio + 0.03; if (r >= fora || r < 0.05) return;
@@ -82,6 +84,35 @@ function cruzamento(p, q, base, topo, o, v) {
   if (abs(det) < 1e-9) return Infinity;
   const t = (uy * -ox + ux * oy) / det, s = (oy * vx - ox * vy) / det, z = o.y + v.y * t;
   return t > 0.02 && s >= -0.02 && s <= 1.02 && z >= base && z <= topo ? t : Infinity;
+}
+
+/* ---------- folhas de correr ----------
+   O vidro do box: anda no próprio plano, com o puxador e as beiradas junto. */
+export class Correr {
+  /** d: { id, comodo, nome, pecas: começo do nome no modelo, de e ate: a folha fechada na planta, da borda que abre à outra, corre: metros, de "de" para "ate", espessura, base, topo } */
+  constructor(d) {
+    this.id = d.id; this.entre = [d.comodo]; this.comodo = d.comodo; this.dados = d; this.tipo = 'correr';
+    this.p = 0; this.alvo = 0; this.travada = 0; this.pecas = [];
+    this.largura = hypot(d.ate[0] - d.de[0], d.ate[1] - d.de[1]); this.u = [(d.ate[0] - d.de[0]) / this.largura, (d.ate[1] - d.de[1]) / this.largura];
+    this.solido = { comodo: d.comodo, nome: 'Folha', ativo: true, base: d.base, topo: d.topo, pts: [[0, 0], [0, 0], [0, 0], [0, 0]] };
+    this.posicionar();
+  }
+  get aberta() { return this.p > 0; }
+  get mexendo() { return this.p !== this.alvo; }
+  get acao() { return `${this.alvo ? 'Fechar' : 'Abrir'} ${this.dados.nome}`; }
+  get andou() { return this.dados.corre * suave(this.p); }
+  acionar() { this.alvo = this.alvo ? 0 : 1; this.travada = 0; }
+  /** Ponto da planta a s da borda que abre (com a folha fechada) e n para o lado. */
+  no(s, n = 0) { const [x, y] = this.dados.de, [ux, uy] = this.u; return [x + ux * s - uy * n, y + uy * s + ux * n]; }
+  posicionar() {
+    const k = this.andou, e = this.dados.espessura / 2, s = this.solido, q = [this.no(k, -e), this.no(k + this.largura, -e), this.no(k + this.largura, e), this.no(k, e)];
+    for (const o of this.pecas) { o.matrix.makeTranslation(this.u[0] * k, 0, -this.u[1] * k); o.matrixWorldNeedsUpdate = true; }
+    s.pts = q; const xs = q.map(v => v[0]), ys = q.map(v => v[1]); s.x0 = min(...xs); s.x1 = max(...xs); s.y0 = min(...ys); s.y1 = max(...ys);
+  }
+  mexer(dt, pessoa, solidos) { return empurrar(this, dt, 1.0, pessoa, solidos); }
+  /** Da borda que abre até onde a folha está: o vão aberto também conta como lugar de pegar nela. */
+  get alcance() { return [this.no(0), this.no(this.largura + this.andou)]; }
+  raio(o, v) { return cruzamento(...this.alcance, this.dados.base, this.dados.topo, o, v); }
 }
 
 /* ---------- cortinas ----------

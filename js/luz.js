@@ -96,8 +96,8 @@ const AMBIENTE = /* glsl */`
   #else
     vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
     float abafa = 1.0;
-    #if N_ANTEPAROS > 1                                       // atrás da cortina fechada a parede escurece
-      for ( int j = 1; j < N_ANTEPAROS; j ++ ) {
+    #if N_ANTEPAROS > N_PORTAS                                // atrás da cortina fechada a parede escurece (os primeiros anteparos são portas)
+      for ( int j = N_PORTAS; j < N_ANTEPAROS; j ++ ) {
         vec2 n = vec2( - anteparoA[ j ].w, anteparoA[ j ].z ), p = vMundo.xz - anteparoA[ j ].xy;
         float d = dot( p, n ), m = 0.02 + 0.6 * abs( d );
         if ( d < 0.0 && d > - 0.4 ) abafa -= 0.62 * anteparoB[ j ].w * faixa( dot( p, anteparoA[ j ].zw ), m, 0.0, anteparoB[ j ].x ) * faixa( vMundo.y, m, anteparoB[ j ].y, anteparoB[ j ].z );
@@ -118,6 +118,12 @@ const AMBIENTE = /* glsl */`
     vec3 refletido = transformDirectionByInverseViewMatrix( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) ), viewMatrix );
     float mip = roughnessToMip( material.roughness );
     radiance += mix( textureLod( envFora, noComodo( refletido, foraMin, foraMax, foraCentro ), mip ).rgb * forcaFora, textureLod( envMap, noComodo( refletido, caixaMin, caixaMax, centro ), mip ).rgb * forcaDentro, noQuarto );
+    // a fresta em volta da folha fechada é escura: a beirada da folha e o degrau do batente só pegam luz quando a porta abre
+    float dentroDela = abreParaDentro > 0.5 ? fundura : - fundura, fresta = eBatente > 0.5
+      ? smoothstep( 0.0025, 0.010, dentroDela ) * step( dentroDela, espessura + 0.0025 )
+      : smoothstep( 0.0095, 0.013, dentroDela ) * smoothstep( 0.0095, 0.013, espessura - dentroDela );
+    float naFresta = 1.0 - 0.94 * fresta * ( 1.0 - abertura );
+    irradiance *= naFresta; radiance *= naFresta; reflectedLight.directDiffuse *= naFresta; reflectedLight.directSpecular *= naFresta;
   #else
     vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
     #if defined( CORTINA )
@@ -142,10 +148,10 @@ export function retangulo(a, b, p, q, base, topo, vale = 1) {
 }
 export const pares = n => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 1, 0));
 
-/** Valores de luz de um cômodo, compartilhados por todos os materiais dele. */
-export function valoresDeLuz({ lampadas = [], anteparos = 0, vizinhas = 0, claros = 0, caixa, centro, sombra = null, nevoa = null, claroPeso = 1 }) {
+/** Valores de luz de um cômodo, compartilhados por todos os materiais dele. anteparos: portas primeiro, depois os panos das cortinas. */
+export function valoresDeLuz({ lampadas = [], anteparos = 0, portas = 0, vizinhas = 0, claros = 0, caixa, centro, sombra = null, nevoa = null, claroPeso = 1 }) {
   return {
-    defs: { N_LAMPADAS: lampadas.length, N_ANTEPAROS: anteparos, N_VIZINHAS: vizinhas, N_CLAROS: claros, ...(sombra && { COM_SOMBRA: 1 }), ...(nevoa && { NEVOA: 1 }) },
+    defs: { N_LAMPADAS: lampadas.length, N_ANTEPAROS: anteparos, N_PORTAS: portas, N_VIZINHAS: vizinhas, N_CLAROS: claros, ...(sombra && { COM_SOMBRA: 1 }), ...(nevoa && { NEVOA: 1 }) },
     u: {
       sombra: { value: sombra },
       lampadaPos: { value: lampadas.map(l => l.pos) }, lampadaCor: { value: lampadas.map(l => l.cor) }, lampadaTam: { value: lampadas.map(l => l.tamanho) },
@@ -220,7 +226,7 @@ export function iluminar(m, luz, texturaRebatida, ambiente, extra = {}) {
         #endif
         #ifdef PORTA
           varying vec3 vFechada; uniform samplerCube envFora; uniform vec3 foraMin, foraMax, foraCentro; uniform vec4 dobradica;
-          uniform float abertura, abreParaDentro, eBatente, fundo, forcaDentro, forcaFora;
+          uniform float abertura, abreParaDentro, eBatente, fundo, forcaDentro, forcaFora, espessura;
         #endif
         #ifdef CORTINA
           varying float vAbafa;
@@ -244,9 +250,19 @@ export function iluminar(m, luz, texturaRebatida, ambiente, extra = {}) {
         ${LAMPADAS}`)
       .replace('#include <lights_fragment_maps>', AMBIENTE)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        #ifdef SOBRE_A_TELA                                   // reflexo somado ao que já está na tela, em cor de tela: conta só o quanto ele clareia um fundo de meia-luz
+          #ifdef TONE_MAPPING
+            #define NA_TELA( c ) linearToOutputTexel( vec4( toneMapping( c ), 1.0 ) ).rgb
+          #else
+            #define NA_TELA( c ) ( c )
+          #endif
+          gl_FragColor.rgb = NA_TELA( gl_FragColor.rgb + 0.22 ) - NA_TELA( vec3( 0.22 ) );
+        #endif
         #ifdef NEVOA                                          // perto da sala, que ainda não existe, tudo se desfaz em claridade
           gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor * ${NEVOA_ALTURA('vMundo.y')}, nevoaOnde.w * pow( clamp( 1.0 - ( dot( vMundo.xz, nevoaOnde.xy ) - nevoaOnde.z ) / 0.36, 0.0, 1.0 ), 1.5 ) * step( - 0.02, dot( vMundo.xz, nevoaOnde.xy ) - nevoaOnde.z ) );
-        #endif`);
+        #endif`)
+      .replace('#include <tonemapping_fragment>', '#ifndef SOBRE_A_TELA\n#include <tonemapping_fragment>\n#endif')
+      .replace('#include <colorspace_fragment>', '#ifndef SOBRE_A_TELA\n#include <colorspace_fragment>\n#endif');
   };
   const chave = JSON.stringify(defs);
   m.customProgramCacheKey = () => chave;

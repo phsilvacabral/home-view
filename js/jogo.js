@@ -14,7 +14,7 @@ usando(matchMedia('(pointer: coarse)').matches);
 addEventListener('pointerdown', e => usando(e.pointerType !== 'mouse'), true);
 
 const tela = $('cena');
-let renderer, cena, camera, casa, pessoa, controles, local = null, alvo = null;   // local: cômodo em que a pessoa está; alvo: porta ou cortina ao alcance da mão
+let renderer, cena, camera, casa, pessoa, controles, local = null, alvo = null;   // local: cômodo em que a pessoa está; alvo: porta, box ou cortina ao alcance da mão
 
 /* ---------- tela ---------- */
 const dprCheio = Math.min(devicePixelRatio || 1, 2);
@@ -43,14 +43,15 @@ function quadro(agora) {
 }
 function passo(dt) {
   const [dg, dm] = controles.virou(dt); pessoa.virar(dg, dm);
-  const mexeu = casa.mexer(dt, pessoa);                          // portas e cortinas primeiro: a folha empurra quem está no caminho
-  const anda = pessoa.andar(dt, controles.desejo, casa.solidos);
+  const mexeu = casa.mexer(dt, pessoa);                          // o que se mexe vem primeiro: a folha empurra quem está no caminho
+  const anda = pessoa.andar(dt, controles.desejo, casa.solidos), desce = casa.chaoEm(pessoa.x, pessoa.y) - pessoa.chao;
+  pessoa.chao += Math.abs(desce) < 5e-4 || calmo ? desce : desce * (1 - Math.exp(-dt / 0.07));
   const k = calmo || controles.preso ? 1 : 1 - Math.exp(-dt / 0.045);
   gv += (pessoa.giro - gv) * k; mv += (pessoa.mira - mv) * k;
   const vira = Math.abs(pessoa.giro - gv) + Math.abs(pessoa.mira - mv) > 2e-4;
   if (!vira) { gv = pessoa.giro; mv = pessoa.mira; }
   posicionar(); avisos();
-  return anda || mexeu || vira || controles.ativo;
+  return anda || mexeu || vira || Math.abs(desce) > 5e-4 || controles.ativo;
 }
 function posicionar() {
   const f = calmo ? 0 : pessoa.firmeza, t = pessoa.andado / 0.66 * Math.PI;          // um passo a cada 66 cm
@@ -75,14 +76,14 @@ function equilibrar(ms) {
   dpr = niveis[nivel]; medir();
 }
 
-/* ---------- portas e cortinas ---------- */
-const ALCANCE = { porta: 1.45, cortina: 2.3 };                   // metros, do corpo até a peça
+/* ---------- portas, box e cortinas ---------- */
+const ALCANCE = { porta: 1.45, correr: 1.3, cortina: 2.3 };                   // metros, do corpo até a peça
 const noPlano = v => Math.atan2(Math.sin(v), Math.cos(v));
 function distancia([p, q]) {                                     // do corpo ao segmento, na planta
   const dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((pessoa.x - p[0]) * dx + (pessoa.y - p[1]) * dy) / (dx * dx + dy * dy)));
   return Math.hypot(p[0] + dx * t - pessoa.x, p[1] + dy * t - pessoa.y);
 }
-const vizinhas = () => [...casa.portas, ...casa.cortinas].filter(m => m.entre.includes(local));
+const vizinhas = () => [...casa.portas, ...casa.corredicas, ...casa.cortinas].filter(m => m.entre.includes(local));
 const olho = new THREE.Raycaster(), ponto = new THREE.Vector2();
 /** Peça na direção de um ponto da tela. */
 function apontada(x = 0, y = 0) {
@@ -171,7 +172,7 @@ async function comecar(antesDisso) {
   try {
     const dados = await (await fetch('casa/casa.json')).json();
     renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
-    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMapping = THREE.NeutralToneMapping; renderer.localClippingEnabled = true;       // os cortes da vista de fora (casa.js)
     cena = new THREE.Scene(); cena.background = new THREE.Color('#171d38');
     camera = new THREE.PerspectiveCamera(60, 1, 0.03, 60);
     casa = new Casa(renderer, cena, dados);

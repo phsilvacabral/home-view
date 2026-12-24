@@ -19,7 +19,9 @@
  "corredor": "corredor",
  "vizinhas": [
   "pedro",
-  "ester"
+  "ester",
+  "visita",
+  "banheiro"
  ],
  "sala": {
   "y": 0.49,
@@ -31,10 +33,10 @@
  },
  "avisos": {
   "sala": "A sala ainda não foi escaneada",
-  "visita": "O Quarto de Visita ainda não foi escaneado",
-  "banheiro": "O banheiro ainda não foi escaneado"
+  "fora": "O outro lado desta porta ainda não foi escaneado"
  },
  "comum": {
+  "batente.jpg": 38326,
   "cortina.jpg": 27055,
   "cortina_n.jpg": 59573,
   "granito.jpg": 35720,
@@ -48,11 +50,11 @@
   "arquivos": {
    "modelo": {
     "nome": "modelo.json",
-    "bytes": 2744193
+    "bytes": 3446749
    },
    "luz": {
     "nome": "luz.jpg",
-    "bytes": 164804
+    "bytes": 166794
    }
   }
  },
@@ -150,7 +152,7 @@
      "arquivos": {
       "modelo": {
        "nome": "modelo.json",
-       "bytes": 182995
+       "bytes": 179919
       },
       "luz": {
        "nome": "luz.jpg",
@@ -158,7 +160,7 @@
       },
       "colisao": {
        "nome": "colisao.json",
-       "bytes": 837
+       "bytes": 587
       }
      },
      "lampadas": [],
@@ -264,6 +266,197 @@
       "perto": 0.03,
       "longe": 0.14,
       "forca": 0.9
+     },
+     "aberturas": [
+      {
+       "vista": "Fora_",
+       "de": [
+        -0.146,
+        6.32
+       ],
+       "ate": [
+        1.169,
+        6.32
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "quarto-de-visita",
+   "nome": "Quarto de Visita",
+   "altura": 3.02,
+   "contorno": [
+    [
+     2.435,
+     6.348
+    ],
+    [
+     5.613,
+     6.348
+    ],
+    [
+     5.613,
+     2.155
+    ],
+    [
+     2.435,
+     2.155
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/quarto-de-visita/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 6423115
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 799052
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 573322
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 2505
+      }
+     },
+     "lampadas": [
+      {
+       "x": 4.143,
+       "y": 4.11,
+       "z": 2.995,
+       "forca": 31.5,
+       "cor": [
+        0.965,
+        1,
+        0.985
+       ],
+       "tamanho": 0.28
+      }
+     ],
+     "centroReflexo": [
+      4.05,
+      3.75,
+      1.45
+     ],
+     "noReflexo": [
+      "Guarda_Roupa_Corpo",
+      "Guarda_Roupa_Portas",
+      "Mesa_Tampo",
+      "Porta_Fora",
+      "Fora_"
+     ],
+     "aberturas": [
+      {
+       "vista": "Fora_Varanda",
+       "de": [
+        5.613,
+        5.99
+       ],
+       "ate": [
+        5.613,
+        5.146
+       ]
+      },
+      {
+       "vista": "Fora_",
+       "de": [
+        3.363,
+        6.348
+       ],
+       "ate": [
+        4.7175,
+        6.348
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "banheiro",
+   "nome": "Banheiro",
+   "altura": 3.02,
+   "contorno": [
+    [
+     3.482,
+     2.008
+    ],
+    [
+     5.613,
+     2.008
+    ],
+    [
+     5.613,
+     0.667
+    ],
+    [
+     3.482,
+     0.667
+    ]
+   ],
+   "versoes": {
+    "atual": {
+     "pasta": "casa/banheiro/atual/",
+     "arquivos": {
+      "modelo": {
+       "nome": "modelo.json",
+       "bytes": 2765895
+      },
+      "sombra": {
+       "nome": "sombra.jpg",
+       "bytes": 723799
+      },
+      "luz": {
+       "nome": "luz.jpg",
+       "bytes": 375992
+      },
+      "colisao": {
+       "nome": "colisao.json",
+       "bytes": 2087
+      }
+     },
+     "lampadas": [
+      {
+       "x": 4.487,
+       "y": 1.347,
+       "z": 2.995,
+       "forca": 14.3,
+       "cor": [
+        0.9,
+        0.955,
+        1.0
+       ],
+       "tamanho": 0.205
+      }
+     ],
+     "centroReflexo": [
+      4.4,
+      1.36,
+      1.45
+     ],
+     "noReflexo": [
+      "Pia_Cuba",
+      "Vaso_",
+      "Fora_Fume"
+     ],
+     "vidros": {
+      "Box_Fixo_Vidro": [
+       0.74,
+       0.84,
+       0.81
+      ],
+      "Box_Corre_Vidro": [
+       0.74,
+       0.84,
+       0.81
+      ]
      }
     }
    }
@@ -328,7 +521,8 @@
    "id": "visita",
    "nome": "Quarto de Visita",
    "entre": [
-    "corredor"
+    "corredor",
+    "quarto-de-visita"
    ],
    "dobradica": [
     3.309,
@@ -348,14 +542,14 @@
     "altura": 2.166,
     "de": -0.147,
     "ate": 0.0
-   },
-   "aviso": "visita"
+   }
   },
   {
    "id": "banheiro",
    "nome": "Banheiro",
    "entre": [
-    "corredor"
+    "corredor",
+    "banheiro"
    ],
    "dobradica": [
     3.482,
@@ -369,14 +563,88 @@
    "altura": 2.105,
    "espessura": 0.035,
    "para": "quarto",
-   "graus": 82,
+   "graus": 98,
    "vao": {
     "largura": 0.606,
     "altura": 2.099,
     "de": 0.0365,
     "ate": 0.15
+   }
+  },
+  {
+   "id": "fora",
+   "nome": "Porta de fora",
+   "entre": [
+    "quarto-de-visita"
+   ],
+   "dobradica": [
+    5.613,
+    5.978
+   ],
+   "fim": [
+    5.613,
+    5.158
+   ],
+   "largura": 0.82,
+   "altura": 2.018,
+   "espessura": 0.035,
+   "para": "quarto",
+   "graus": 106,
+   "vao": {
+    "largura": 0.82,
+    "altura": 2.018,
+    "de": 0.0365,
+    "ate": 0.15
    },
-   "aviso": "banheiro"
+   "aviso": "fora",
+   "dia": [
+    1.15,
+    0.93,
+    0.86
+   ]
+  }
+ ],
+ "corredicas": [
+  {
+   "id": "box-banheiro",
+   "comodo": "banheiro",
+   "nome": "box",
+   "pecas": "Box_Corre_",
+   "de": [
+    4.808,
+    1.985
+   ],
+   "ate": [
+    4.808,
+    1.26
+   ],
+   "corre": 0.573,
+   "espessura": 0.01,
+   "base": 0.0,
+   "topo": 1.85
+  }
+ ],
+ "degraus": [
+  {
+   "contorno": [
+    [
+     4.819,
+     0.667
+    ],
+    [
+     5.613,
+     0.667
+    ],
+    [
+     5.613,
+     2.008
+    ],
+    [
+     4.819,
+     2.008
+    ]
+   ],
+   "z": -0.04
   }
  ],
  "cortinas": [
